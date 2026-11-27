@@ -87,7 +87,7 @@ export default function BulkAccess({ units, onDone }: { units: ResidentUnit[]; o
         </p>
         <p>
           Download their sign-in details and send each owner their own line. The temporary passwords are shown only now;
-          delete the file once they are sent. Owners can change their password under Profile.
+          delete the file once they are sent. Owners choose their own password when they first sign in.
         </p>
         {skipped.length > 0 && (
           <ul className="ad-bulk-list">

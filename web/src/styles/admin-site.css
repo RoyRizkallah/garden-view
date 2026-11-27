@@ -315,3 +315,74 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+
+/* Send sign-in details: one line per owner, with their WhatsApp message */
+.portal-shell-admin .ad-send > p {
+  margin: 10px 0;
+  color: var(--a-muted, #5b6770);
+  font-size: 14px;
+}
+.portal-shell-admin .ad-send .ad-chips {
+  margin: 4px 0 10px;
+}
+.portal-shell-admin .ad-send-hint {
+  color: #8a6d3b;
+  font-size: 12.5px;
+}
+.portal-shell-admin .ad-send-list {
+  display: flex;
+  flex-direction: column;
+  margin: 10px 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-shell-admin .ad-send-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 4px;
+  border-top: 1px solid rgba(30, 33, 36, 0.08);
+}
+.portal-shell-admin .ad-send-list li.is-sent {
+  opacity: 0.6;
+}
+.portal-shell-admin .ad-send-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.portal-shell-admin .ad-send-who span {
+  color: #5b6770;
+  font-size: 12.5px;
+}
+.portal-shell-admin .ad-send-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.portal-shell-admin .ad-send-wa {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: #1f7a4d;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.portal-shell-admin .ad-send-wa:hover {
+  background: #186640;
+}
+.portal-shell-admin .ad-created .ad-send-wa {
+  margin: 0 8px 8px 0;
+}
+.portal-shell-admin .ad-signed {
+  display: block;
+  margin-top: 4px;
+  color: #5b6770;
+  font-size: 12px;
+}

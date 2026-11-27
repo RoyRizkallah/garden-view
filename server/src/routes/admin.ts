@@ -253,7 +253,9 @@ adminRouter.patch('/requests/:id', async (req, res) => {
 // ---------- Residents directory ----------
 adminRouter.get('/residents', async (_req, res) => {
   const units = await prisma.unit.findMany({
-    include: { account: { select: { id: true, name: true, email: true, role: true } } },
+    include: {
+      account: { select: { id: true, name: true, email: true, role: true, mustChangePassword: true, lastLoginAt: true } },
+    },
     orderBy: [{ block: 'asc' }, { number: 'asc' }],
   });
   res.json({ units });
@@ -297,6 +299,7 @@ adminRouter.post('/units/:id/account', async (req, res) => {
       name: parsed.data.name?.trim() || unit.ownerName || `Unit ${unit.block}-${unit.number} Resident`,
       role: 'RESIDENT',
       unitId: unit.id,
+      mustChangePassword: true,
     },
   });
 
@@ -393,6 +396,7 @@ adminRouter.post('/accounts/bulk', async (req, res) => {
         name: row.name?.trim() || unit.ownerName || `Residence ${unit.number}`,
         role: 'RESIDENT',
         unitId: unit.id,
+        mustChangePassword: true,
       },
     });
     seen.add(email);
@@ -415,8 +419,38 @@ adminRouter.post('/units/:id/account/password', async (req, res) => {
     res.status(404).json({ error: 'This home has no portal account' });
     return;
   }
-  await prisma.account.update({ where: { id: account.id }, data: { passwordHash: await bcrypt.hash(parsed.data.password, 10) } });
+  await prisma.account.update({
+    where: { id: account.id },
+    data: { passwordHash: await bcrypt.hash(parsed.data.password, 10), mustChangePassword: true },
+  });
   res.json({ ok: true, email: account.email });
+});
+
+// Send everyone (or the homes chosen) their sign-in: a new temporary password for each resident
+// account, returned once so management can send it; each resident then chooses their own when
+// they first sign in. Their previous password stops working.
+const temporaryPasswordsSchema = z.object({ unitIds: z.array(z.string().min(1)).min(1).max(200) });
+
+adminRouter.post('/accounts/temporary-passwords', async (req, res) => {
+  const parsed = temporaryPasswordsSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Choose at least one home' });
+    return;
+  }
+  const accounts = await prisma.account.findMany({
+    where: { unitId: { in: parsed.data.unitIds }, role: 'RESIDENT' },
+    select: { id: true, email: true, name: true, unitId: true },
+  });
+  const results: Array<{ unitId: string; email: string; name: string; password: string }> = [];
+  for (const account of accounts) {
+    const password = temporaryPassword();
+    await prisma.account.update({
+      where: { id: account.id },
+      data: { passwordHash: await bcrypt.hash(password, 10), mustChangePassword: true },
+    });
+    results.push({ unitId: account.unitId!, email: account.email, name: account.name, password });
+  }
+  res.json({ results });
 });
 
 const unitUpdateSchema = z.object({ floorPlanUrl: z.string().url().or(z.literal('')).optional() });

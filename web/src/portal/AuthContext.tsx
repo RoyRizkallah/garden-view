@@ -7,6 +7,8 @@ type AuthContextValue = {
   error: string | null;
   login: (email: string, password: string) => Promise<Account>;
   logout: () => Promise<void>;
+  /** the resident has replaced their temporary password: the portal opens */
+  passwordChosen: () => void;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -41,8 +43,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setAccount(null);
   }, []);
 
+  const passwordChosen = useCallback(() => {
+    setAccount((current) => (current ? { ...current, mustChangePassword: false } : current));
+  }, []);
+
   return (
-    <AuthContext.Provider value={{ account, loading, error, login, logout }}>
+    <AuthContext.Provider value={{ account, loading, error, login, logout, passwordChosen }}>
       {children}
     </AuthContext.Provider>
   );

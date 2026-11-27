@@ -24,6 +24,7 @@ function serializeAccount(account: {
   name: string;
   email: string;
   role: string;
+  mustChangePassword: boolean;
   unit: { block: string; number: string } | null;
 }) {
   return {
@@ -31,6 +32,8 @@ function serializeAccount(account: {
     name: account.name,
     email: account.email,
     role: account.role,
+    /** signed in with a temporary password: choose your own before anything else */
+    mustChangePassword: account.mustChangePassword,
     unit: account.unit ? { block: account.unit.block, number: account.unit.number } : null,
   };
 }
@@ -58,6 +61,9 @@ authRouter.post('/login', async (req, res) => {
     return;
   }
 
+  // management can see who has signed in, and who has not yet
+  await prisma.account.update({ where: { id: account.id }, data: { lastLoginAt: new Date() } });
+
   const token = signToken({ accountId: account.id, role: account.role, unitId: account.unitId });
   res.cookie('gv_session', token, COOKIE_OPTS);
   res.json({ account: serializeAccount(account) });
@@ -80,8 +86,10 @@ authRouter.get('/me', requireAuth, async (req, res) => {
   res.json({ account: serializeAccount(account) });
 });
 
+// The current password is asked for, except right after signing in with a temporary one: that
+// sign-in has just proved it, and the resident is choosing their own in its place.
 const passwordSchema = z.object({
-  currentPassword: z.string().min(1),
+  currentPassword: z.string().optional(),
   newPassword: z.string().min(8),
 });
 
@@ -98,13 +106,19 @@ authRouter.patch('/password', requireAuth, async (req, res) => {
     return;
   }
 
-  const valid = await bcrypt.compare(parsed.data.currentPassword, account.passwordHash);
-  if (!valid) {
-    res.status(401).json({ error: 'Current password is incorrect' });
+  if (!account.mustChangePassword) {
+    const valid = await bcrypt.compare(parsed.data.currentPassword ?? '', account.passwordHash);
+    if (!valid) {
+      res.status(401).json({ error: 'Current password is incorrect' });
+      return;
+    }
+  }
+  if (await bcrypt.compare(parsed.data.newPassword, account.passwordHash)) {
+    res.status(400).json({ error: 'Choose a new password, not the one you have now' });
     return;
   }
 
   const passwordHash = await bcrypt.hash(parsed.data.newPassword, 10);
-  await prisma.account.update({ where: { id: account.id }, data: { passwordHash } });
+  await prisma.account.update({ where: { id: account.id }, data: { passwordHash, mustChangePassword: false } });
   res.json({ ok: true });
 });

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
+import ChoosePassword from './ChoosePassword';
 import { initials } from './names';
 import {
   IconHome,
@@ -103,6 +104,9 @@ export default function PortalLayout() {
   }
 
   const moreActive = SECONDARY.some((link) => pathname.startsWith(link.to));
+
+  // signed in with a temporary password: the resident chooses their own before the portal opens
+  if (account?.mustChangePassword) return <ChoosePassword />;
 
   return (
     <div className="rs-shell">

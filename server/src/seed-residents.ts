@@ -105,6 +105,8 @@ export async function seedResidents() {
               email: row.account.email,
               passwordHash: row.account.passwordHash,
               name: row.account.name,
+              // the directory's password is a starting one: the owner chooses their own
+              mustChangePassword: true,
             },
           });
           console.log(`${row.block}-${row.number} now signs in as ${row.account.email}.`);
@@ -134,6 +136,7 @@ export async function seedResidents() {
               email: holder.account.email,
               passwordHash: holder.account.passwordHash,
               name: holder.account.name,
+              mustChangePassword: true,
             },
           });
           console.log(`${holder.block}-${holder.number} now signs in as ${holder.account.email}.`);
@@ -157,6 +160,7 @@ export async function seedResidents() {
         name: row.account.name,
         role: 'RESIDENT',
         unitId: unit.id,
+        mustChangePassword: true,
       },
     });
     accountsCreated += 1;

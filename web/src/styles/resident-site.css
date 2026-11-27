@@ -3124,3 +3124,12 @@
   justify-content: center;
   padding: 13px 18px;
 }
+
+/* "Sign out" under the choose-your-password form looks like the login page's back link */
+button.rs-login-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}

@@ -35,6 +35,8 @@ export type Account = {
   email: string;
   role: Role;
   unit?: { block: string; number: string } | null;
+  /** on a temporary password: choose your own before anything else */
+  mustChangePassword?: boolean;
 };
 
 export type ChargeStatus = 'DUE' | 'PAID' | 'OVERDUE';
@@ -219,7 +221,15 @@ export type ResidentUnit = {
   ownerPhone: string | null;
   ownerEmail: string | null;
   dataNotes: string | null;
-  account: { id: string; name: string; email: string; role: Role } | null;
+  account: {
+    id: string;
+    name: string;
+    email: string;
+    role: Role;
+    /** still on a temporary password */
+    mustChangePassword: boolean;
+    lastLoginAt: string | null;
+  } | null;
 };
 
 export type Inquiry = {

@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, type ResidentUnit } from '../api';
-import { IconCheck, IconSearch, IconChevronRight, IconUser } from '../../components/Icons';
+import { IconCheck, IconSearch, IconChevronRight, IconUser, IconWhatsapp } from '../../components/Icons';
 import { matchResidence } from '../../data/useUnitPlan';
 import { UNIT_KIND_LABEL } from '../../data/buildingExplorer';
 import BulkAccess from './BulkAccess';
+import SendAccess from './SendAccess';
+import { showNumber, signInMessage, whatsappHref, whatsappNumber } from './signIn';
 
 // The owner directory: every registered home, who owns it, and whether they can sign in to the
 // resident portal. One line per home; a line opens to the sign-in form for homes without an
@@ -87,6 +89,7 @@ export default function AdminResidents() {
         </div>
       )}
 
+      {units && <SendAccess units={units} onDone={load} />}
       {units && <BulkAccess units={units} onDone={load} />}
 
       <div className="ad-toolbar">
@@ -139,6 +142,7 @@ export default function AdminResidents() {
                   ) : (
                     <span className="ad-pill">No access yet</span>
                   )}
+                  {u.account && <span className="ad-signed">{signedInNote(u.account)}</span>}
                 </span>
                 <IconChevronRight size={16} className="ad-chevron" />
               </button>
@@ -152,7 +156,7 @@ export default function AdminResidents() {
                     </p>
                   )}
                   {made ? (
-                    <SignInDetails created={made} />
+                    <SignInDetails created={made} unit={u} />
                   ) : u.account ? (
                     <div className="ad-account">
                       <IconUser size={16} />
@@ -231,16 +235,30 @@ function CreateAccount({ unit, onCreated }: { unit: ResidentUnit; onCreated: (c:
   );
 }
 
-/** Shown once, right after creating an account: the details to send the owner, with a copy button. */
-function SignInDetails({ created }: { created: Created }) {
+/** "Signed in 3 Nov", "Not signed in yet", or waiting for the owner to choose their password */
+function signedInNote(account: NonNullable<ResidentUnit['account']>) {
+  if (account.lastLoginAt && !account.mustChangePassword) {
+    return `Signed in ${new Date(account.lastLoginAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  }
+  return account.lastLoginAt ? 'Has not chosen a password yet' : 'Not signed in yet';
+}
+
+/** Shown once, right after creating an account or a reset: the details to send the owner, on WhatsApp or copied. */
+function SignInDetails({ created, unit }: { created: Created; unit: ResidentUnit }) {
   const [copied, setCopied] = useState(false);
-  const text = `Your Garden View resident portal\nSign in at ${window.location.origin}/login\nEmail: ${created.email}\nTemporary password: ${created.password}\nYou can change the password under Profile once signed in.`;
+  const text = signInMessage({ name: unit.ownerName ?? unit.account?.name, email: created.email, password: created.password });
+  const number = whatsappNumber(unit.ownerPhone);
   return (
     <div className="ad-created">
       <p className="ad-label">
-        <IconCheck size={14} /> Account created. Send these details to the owner
+        <IconCheck size={14} /> Send these details to the owner
       </p>
       <pre>{text}</pre>
+      {number && (
+        <a className="ad-send-wa" href={whatsappHref(number, text)} target="_blank" rel="noreferrer">
+          <IconWhatsapp size={15} /> Send on WhatsApp to {showNumber(number)}
+        </a>
+      )}
       <button
         type="button"
         className="btn btn-primary btn-sm"

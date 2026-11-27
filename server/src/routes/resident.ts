@@ -17,6 +17,17 @@ export const residentRouter = Router();
 
 residentRouter.use(requireAuth, requireRole('RESIDENT'));
 
+// A resident still on a temporary password chooses their own first (PATCH /api/auth/password);
+// until then the portal's data stays closed, whatever the screen shows.
+residentRouter.use(async (req, res, next) => {
+  const account = await prisma.account.findUnique({ where: { id: req.user!.accountId }, select: { mustChangePassword: true } });
+  if (account?.mustChangePassword) {
+    res.status(403).json({ error: 'Choose your own password first.', code: 'MUST_CHANGE_PASSWORD' });
+    return;
+  }
+  next();
+});
+
 async function getUnitId(accountId: string) {
   const account = await prisma.account.findUnique({ where: { id: accountId } });
   return account?.unitId ?? null;

@@ -161,6 +161,9 @@ model Account {
   unitId       String?  @unique
   unit         Unit?    @relation(fields: [unitId], references: [id])
   createdAt    DateTime @default(now())
+  /// set with a temporary password (a new login, an admin reset); the resident chooses their own before using the portal
+  mustChangePassword Boolean   @default(false)
+  lastLoginAt        DateTime?
 
   votesCast       VoteResponse[]
   requests        Request[]
