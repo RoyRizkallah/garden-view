@@ -19,19 +19,27 @@ import PageHeader from '../PageHeader';
 /** a trade residents reach directly on WhatsApp instead of through a request (number in international form, digits only) */
 type Direct = { number: string; display: string };
 
-const SERVICES: { id: ServiceCategory; title: string; blurb: string; icon: typeof IconLamp; whatsapp?: Direct }[] = [
-  { id: 'ELECTRICIAN', title: 'Electrician', blurb: 'Lighting, outlets and electrical repairs', icon: IconLamp },
-  {
-    id: 'PLUMBER',
-    title: 'Plumber',
-    blurb: 'Leaks, fittings and water systems',
-    icon: IconWaves,
-    whatsapp: { number: '96171632631', display: '+961 71 632 631' },
-  },
-  { id: 'AIR_CONDITIONING', title: 'Air conditioning', blurb: 'Cooling checks and maintenance', icon: IconSun },
-  { id: 'CLEANING', title: 'Cleaning', blurb: 'A fresh start for your space', icon: IconSparkle },
-  { id: 'HANDYMAN', title: 'Handyman', blurb: 'Everyday fixes and small repairs', icon: IconHammer },
-  { id: 'OTHER', title: 'Other', blurb: 'Tell us what you need', icon: IconWrench },
+/** home services are arranged on WhatsApp, one number for every trade */
+const HOME_SERVICES_WHATSAPP: Direct = { number: '96171632631', display: '+961 71 632 631' };
+
+type Service = {
+  id: ServiceCategory;
+  title: string;
+  blurb: string;
+  icon: typeof IconLamp;
+  /** what the resident asks for, in the WhatsApp message: "I need …" */
+  need: string;
+  /** set: residents message this number; unset: they send a request through the portal */
+  whatsapp?: Direct;
+};
+
+const SERVICES: Service[] = [
+  { id: 'ELECTRICIAN', title: 'Electrician', blurb: 'Lighting, outlets and electrical repairs', icon: IconLamp, need: 'an electrician', whatsapp: HOME_SERVICES_WHATSAPP },
+  { id: 'PLUMBER', title: 'Plumber', blurb: 'Leaks, fittings and water systems', icon: IconWaves, need: 'a plumber', whatsapp: HOME_SERVICES_WHATSAPP },
+  { id: 'AIR_CONDITIONING', title: 'Air conditioning', blurb: 'Cooling checks and maintenance', icon: IconSun, need: 'air-conditioning service', whatsapp: HOME_SERVICES_WHATSAPP },
+  { id: 'CLEANING', title: 'Cleaning', blurb: 'A fresh start for your space', icon: IconSparkle, need: 'cleaning', whatsapp: HOME_SERVICES_WHATSAPP },
+  { id: 'HANDYMAN', title: 'Handyman', blurb: 'Everyday fixes and small repairs', icon: IconHammer, need: 'a handyman', whatsapp: HOME_SERVICES_WHATSAPP },
+  { id: 'OTHER', title: 'Other', blurb: 'Tell us what you need', icon: IconWrench, need: 'some help at home', whatsapp: HOME_SERVICES_WHATSAPP },
 ];
 
 const STATUS_LABEL: Record<ServiceStatus, string> = {
@@ -45,22 +53,22 @@ const STATUS_LABEL: Record<ServiceStatus, string> = {
 const serviceOf = (category: ServiceCategory) => SERVICES.find((service) => service.id === category);
 const titleOf = (category: ServiceCategory) => serviceOf(category)?.title ?? 'Service';
 
-/** a WhatsApp chat with the trade, opened with who is asking and from which home */
-function whatsappLink(direct: Direct, trade: string, name?: string, unit?: { block: string; number: string } | null) {
+/** a WhatsApp chat for the service, opened with who is asking, from which home, and what for */
+function whatsappLink(direct: Direct, need: string, name?: string, unit?: { block: string; number: string } | null) {
   const who = [name ? `this is ${name}` : 'this is a resident', 'from Garden View', unit ? `(residence ${unit.number}, Block ${unit.block})` : '']
     .filter(Boolean)
     .join(' ');
-  const text = `Hello, ${who}. I need a ${trade.toLowerCase()}.`;
+  const text = `Hello, ${who}. I need ${need}.`;
   return `https://wa.me/${direct.number}?text=${encodeURIComponent(text)}`;
 }
 
 /** the button that opens the WhatsApp chat, with the number it goes to */
-function WhatsAppButton({ direct, trade, className }: { direct: Direct; trade: string; className: string }) {
+function WhatsAppButton({ direct, service, className }: { direct: Direct; service: Service; className: string }) {
   const { account } = useAuth();
   return (
     <div className={`svc-whatsapp-wrap ${className}`}>
-      <a className="svc-whatsapp" href={whatsappLink(direct, trade, account?.name, account?.unit)} target="_blank" rel="noreferrer">
-        <IconWhatsapp size={16} /> WhatsApp the {trade.toLowerCase()}
+      <a className="svc-whatsapp" href={whatsappLink(direct, service.need, account?.name, account?.unit)} target="_blank" rel="noreferrer">
+        <IconWhatsapp size={16} /> Contact on WhatsApp
       </a>
       <span className="svc-whatsapp-number">{direct.display}</span>
     </div>
@@ -75,8 +83,9 @@ export default function Services() {
   const [category, setCategory] = useState<ServiceCategory>('ELECTRICIAN');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  /** the chosen trade's WhatsApp, when residents reach it directly */
-  const chosenDirect = serviceOf(category)?.whatsapp;
+  /** the trade chosen in a new request, and its WhatsApp when residents reach it directly */
+  const chosen = serviceOf(category);
+  const chosenDirect = chosen?.whatsapp;
 
   function load() {
     api
@@ -164,7 +173,7 @@ export default function Services() {
             <h2>{service.title}</h2>
             <p>{service.blurb}</p>
             {service.whatsapp ? (
-              <WhatsAppButton direct={service.whatsapp} trade={service.title} className="is-card" />
+              <WhatsAppButton direct={service.whatsapp} service={service} className="is-card" />
             ) : (
               <button type="button" onClick={() => openFor(service.id)}>
                 Request support <IconArrowRight size={14} />
@@ -174,22 +183,24 @@ export default function Services() {
         ))}
       </div>
 
-      <section className="svc-yours">
-        <h2>Your requests</h2>
-        {requests && requests.length === 0 && <p>When you ask for a trade, the request and its progress appear here.</p>}
-        <ul>
-          {requests?.map((request) => (
-            <li key={request.id}>
-              <div>
-                <strong>{titleOf(request.category)}</strong>
-                <span>{request.description}</span>
-                {request.managementNote && <em>{request.managementNote}</em>}
-              </div>
-              <b className={`svc-status is-${request.status.toLowerCase()}`}>{STATUS_LABEL[request.status]}</b>
-            </li>
-          ))}
-        </ul>
-      </section>
+      {/* requests sent through the portal before home services moved to WhatsApp */}
+      {requests && requests.length > 0 && (
+        <section className="svc-yours">
+          <h2>Your requests</h2>
+          <ul>
+            {requests.map((request) => (
+              <li key={request.id}>
+                <div>
+                  <strong>{titleOf(request.category)}</strong>
+                  <span>{request.description}</span>
+                  {request.managementNote && <em>{request.managementNote}</em>}
+                </div>
+                <b className={`svc-status is-${request.status.toLowerCase()}`}>{STATUS_LABEL[request.status]}</b>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {open &&
         createPortal(
@@ -223,10 +234,10 @@ export default function Services() {
                 </select>
               </label>
             )}
-            {chosenDirect ? (
+            {chosen && chosenDirect ? (
               <div className="svc-direct">
-                <p>Message the {titleOf(category).toLowerCase()} directly on WhatsApp and tell them what you need.</p>
-                <WhatsAppButton direct={chosenDirect} trade={titleOf(category)} className="is-wide" />
+                <p>Message us directly on WhatsApp and tell us what you need, where and when.</p>
+                <WhatsAppButton direct={chosenDirect} service={chosen} className="is-wide" />
               </div>
             ) : (
               <>
