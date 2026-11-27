@@ -386,3 +386,234 @@
   color: #5b6770;
   font-size: 12px;
 }
+
+/* ==========================================================================
+   Payments board: every home's charges for the year, what it paid, what is left.
+   ========================================================================== */
+.portal-shell-admin .pay-board {
+  margin-bottom: 40px;
+}
+.portal-shell-admin .pay-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  margin-bottom: 14px;
+}
+.portal-shell-admin .pay-head h2 {
+  margin: 2px 0 4px;
+  font-size: 22px;
+}
+.portal-shell-admin .pay-lede {
+  margin: 0;
+  color: #5b6770;
+  font-size: 14px;
+}
+.portal-shell-admin .pay-totals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.portal-shell-admin .pay-totals span {
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #f3f0ea;
+  color: #5b6770;
+  font-size: 12px;
+  font-weight: 600;
+}
+.portal-shell-admin .pay-totals strong {
+  color: #1e2124;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.portal-shell-admin .pay-totals .is-paid strong {
+  color: #2f6b4a;
+}
+.portal-shell-admin .pay-totals .is-left strong {
+  color: #a65a37;
+}
+.portal-shell-admin .pay-table {
+  margin-top: 10px;
+}
+.portal-shell-admin .pay-row {
+  display: grid;
+  grid-template-columns: minmax(160px, 1.6fr) repeat(3, minmax(90px, 1fr)) minmax(90px, 1fr) minmax(90px, 1fr) 20px;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 6px;
+  border: 0;
+  border-top: 1px solid rgba(30, 33, 36, 0.08);
+  background: none;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+}
+.portal-shell-admin .pay-row.is-head {
+  border-top: 0;
+  color: #6b757c;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: default;
+}
+.portal-shell-admin .pay-row:not(.is-head):hover {
+  background: #faf9f6;
+}
+.portal-shell-admin .pay-row .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.portal-shell-admin .pay-row .is-strong {
+  color: #a65a37;
+  font-weight: 700;
+}
+.portal-shell-admin .pay-row .is-strong.is-clear {
+  color: #2f6b4a;
+}
+.portal-shell-admin .pay-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.portal-shell-admin .pay-who span {
+  overflow: hidden;
+  color: #5b6770;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-shell-admin .pay-cell {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.portal-shell-admin .pay-cell.is-paid {
+  background: #e1efe5;
+  color: #2f6b4a;
+}
+.portal-shell-admin .pay-cell.is-part {
+  background: #f6eeda;
+  color: #8f7647;
+}
+.portal-shell-admin .pay-cell.is-due {
+  background: #f6e6dc;
+  color: #a65a37;
+}
+.portal-shell-admin .pay-home.is-open .ad-chevron {
+  transform: rotate(90deg);
+}
+.portal-shell-admin .pay-detail {
+  padding: 6px 6px 18px 16px;
+  border-left: 3px solid #c9a769;
+  background: #faf9f6;
+}
+.portal-shell-admin .pay-lines {
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.portal-shell-admin .pay-lines li {
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(30, 33, 36, 0.06);
+}
+.portal-shell-admin .pay-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.portal-shell-admin .pay-line > span {
+  display: flex;
+  flex-direction: column;
+}
+.portal-shell-admin .pay-line > span span {
+  color: #5b6770;
+  font-size: 13px;
+}
+.portal-shell-admin .pay-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 12px;
+  margin-top: 10px;
+}
+.portal-shell-admin .pay-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #3a3f43;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.portal-shell-admin .pay-form .is-wide {
+  grid-column: 1 / -1;
+}
+.portal-shell-admin .pay-form input,
+.portal-shell-admin .pay-form select {
+  padding: 9px 11px;
+  border: 1px solid #d6cdbc;
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-weight: 450;
+}
+.portal-shell-admin .pay-form-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 12px;
+}
+.portal-shell-admin .pay-history {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.portal-shell-admin .pay-history li {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13.5px;
+}
+.portal-shell-admin .pay-history strong {
+  color: #2f6b4a;
+  font-variant-numeric: tabular-nums;
+}
+.portal-shell-admin .pay-none {
+  margin: 4px 0 0;
+  color: #5b6770;
+  font-size: 13.5px;
+}
+.portal-shell-admin .pay-older-title {
+  margin: 10px 0 4px;
+  font-size: 20px;
+}
+@media (max-width: 900px) {
+  .portal-shell-admin .pay-row {
+    grid-template-columns: minmax(0, 1fr) auto auto 20px;
+  }
+  .portal-shell-admin .pay-row > .is-num:nth-child(2),
+  .portal-shell-admin .pay-row > .is-num:nth-child(3),
+  .portal-shell-admin .pay-row > .is-num:nth-child(4) {
+    display: none;
+  }
+  .portal-shell-admin .pay-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal-shell-admin .pay-history li {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .portal-shell-admin .pay-history li > span:first-child {
+    grid-column: 1 / -1;
+  }
+}

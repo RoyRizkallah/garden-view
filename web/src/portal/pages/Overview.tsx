@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { api, currentInstallment, type HomeCharges, type Overview as OverviewData } from '../api';
+import { api, currentInstallment, type HomeCharges, type Overview as OverviewData, type Statement } from '../api';
 import { useAuth } from '../AuthContext';
 import { greetingName } from '../names';
 import { usd, shortDate, dayMonth, monthYear, closesIn } from '../format';
@@ -45,6 +45,7 @@ export default function Overview() {
 
   // the home's maintenance for the year (undefined while loading, null when not published)
   const [homeCharges, setHomeCharges] = useState<HomeCharges | null | undefined>(undefined);
+  const [statement, setStatement] = useState<Statement | null>(null);
   const thisHalf = currentInstallment(homeCharges);
 
   useEffect(() => {
@@ -53,8 +54,11 @@ export default function Overview() {
       .then(setData)
       .catch((err) => setError(err.message));
     api
-      .get<{ charges: HomeCharges | null }>('/resident/installments')
-      .then((res) => setHomeCharges(res.charges))
+      .get<{ charges: HomeCharges | null; statement: Statement | null }>('/resident/installments')
+      .then((res) => {
+        setHomeCharges(res.charges);
+        setStatement(res.statement);
+      })
       .catch(() => setHomeCharges(null));
   }, []);
 
@@ -177,17 +181,27 @@ export default function Overview() {
 
       {/* the account in one line: three figures, each opening its page */}
       <div className="rs-ledger">
-        <Link to="/portal/charges" className="rs-ledger-item">
-          <span className="rs-ledger-label">Charges {homeCharges?.year ?? new Date().getFullYear()}</span>
-          <span className="rs-ledger-value">{homeCharges ? usd.format(homeCharges.total) : '—'}</span>
-          <span className="rs-ledger-note">
-            {homeCharges
-              ? `Your share: ${homeCharges.sharePerThousand} / 1000`
-              : homeCharges === null
-                ? 'Not published yet'
-                : 'Loading'}
-          </span>
-        </Link>
+        {statement?.recorded ? (
+          <Link to="/portal/charges" className={`rs-ledger-item${statement.balance <= 0 ? ' is-clear' : ''}`}>
+            <span className="rs-ledger-label">Left to pay {statement.year}</span>
+            <span className="rs-ledger-value">{usd.format(statement.balance)}</span>
+            <span className="rs-ledger-note">
+              Paid {usd.format(statement.paid)} of {usd.format(statement.due)}
+            </span>
+          </Link>
+        ) : (
+          <Link to="/portal/charges" className="rs-ledger-item">
+            <span className="rs-ledger-label">Charges {homeCharges?.year ?? new Date().getFullYear()}</span>
+            <span className="rs-ledger-value">{homeCharges ? usd.format(homeCharges.total) : '—'}</span>
+            <span className="rs-ledger-note">
+              {homeCharges
+                ? `Your share: ${homeCharges.sharePerThousand} / 1000`
+                : homeCharges === null
+                  ? 'Not published yet'
+                  : 'Loading'}
+            </span>
+          </Link>
+        )}
         <Link to="/portal/charges" className="rs-ledger-item">
           <span className="rs-ledger-label">This half</span>
           <span className="rs-ledger-value">{thisHalf ? usd.format(thisHalf.amount) : '—'}</span>

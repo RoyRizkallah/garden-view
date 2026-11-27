@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, type AdminCharge } from '../api';
 import { IconWallet, IconChevronRight } from '../../components/Icons';
 import EmptyState from '../EmptyState';
+import PaymentsBoard from './PaymentsBoard';
 
 const BLOCKS = ['ALL', 'A', 'B', 'C'] as const;
 
@@ -81,9 +82,17 @@ export default function AdminCharges() {
   return (
     <div className="portal-page">
       <p className="eyebrow">Charges</p>
-      <h1>Manage Dues &amp; Payments</h1>
+      <h1>Dues &amp; Payments</h1>
       <p className="portal-page-lede">
-        Create a charge period for some or all units, then mark payments as they come in.
+        Each home’s charges for the year come from the installments and fuel sheets. Record payments as they come in.
+      </p>
+
+      <PaymentsBoard />
+
+      <h2 className="pay-older-title">Other charges by period</h2>
+      <p className="portal-page-lede">
+        Charges created here for a single period, outside the year’s sheets. Residents no longer see these on their
+        Charges page.
       </p>
 
       <form className="portal-request-panel" onSubmit={handleCreate} style={{ marginBottom: 44 }}>

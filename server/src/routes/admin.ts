@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
+import { YEAR, chargesFor, statementFor } from '../installments';
 
 export const adminRouter = Router();
 
@@ -573,6 +574,70 @@ adminRouter.patch('/listing-requests/:id', async (req, res) => {
     data: { status: parsed.data.status },
   });
   res.json({ listingRequest });
+});
+
+// ---------- Payments towards the year's charges ----------
+// Every home's statement for the year: its charges (from management's sheets), what it has paid
+// towards each, and what is left. Management records a payment when the money is received.
+adminRouter.get('/payments', async (_req, res) => {
+  const [units, payments] = await Promise.all([
+    prisma.unit.findMany({ select: { id: true, block: true, number: true, ownerName: true } }),
+    prisma.payment.findMany({ where: { line: { startsWith: `${YEAR}-` } } }),
+  ]);
+  const homes = units.flatMap((unit) => {
+    const charges = chargesFor(unit.block, unit.number);
+    if (!charges) return [];
+    const statement = statementFor(charges, payments.filter((payment) => payment.unitId === unit.id), true);
+    return [{ unitId: unit.id, block: unit.block, number: unit.number, ownerName: unit.ownerName, statement }];
+  });
+  res.json({ year: YEAR, homes });
+});
+
+const paymentSchema = z.object({
+  unitId: z.string().min(1),
+  line: z.string().min(1),
+  amount: z.number().positive().max(10_000_000),
+  paidOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  method: z.string().trim().max(60).optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+adminRouter.post('/payments', async (req, res) => {
+  const parsed = paymentSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Enter the amount received and the date it was paid' });
+    return;
+  }
+  const unit = await prisma.unit.findUnique({ where: { id: parsed.data.unitId }, select: { id: true, block: true, number: true } });
+  const charges = unit ? chargesFor(unit.block, unit.number) : null;
+  const lines = charges ? [...charges.installments, ...charges.extras].map((line) => line.id) : [];
+  if (!unit || !lines.includes(parsed.data.line)) {
+    res.status(400).json({ error: 'This home has no such charge' });
+    return;
+  }
+  const admin = await prisma.account.findUnique({ where: { id: req.user!.accountId }, select: { name: true } });
+  const payment = await prisma.payment.create({
+    data: {
+      unitId: unit.id,
+      line: parsed.data.line,
+      amount: parsed.data.amount,
+      paidOn: new Date(`${parsed.data.paidOn}T12:00:00Z`),
+      method: parsed.data.method || null,
+      note: parsed.data.note || null,
+      recordedBy: admin?.name ?? null,
+    },
+  });
+  res.status(201).json({ payment });
+});
+
+// a payment entered by mistake
+adminRouter.delete('/payments/:id', async (req, res) => {
+  const { count } = await prisma.payment.deleteMany({ where: { id: req.params.id } });
+  if (count === 0) {
+    res.status(404).json({ error: 'Payment not found' });
+    return;
+  }
+  res.status(204).end();
 });
 
 // ---------- Charges ----------

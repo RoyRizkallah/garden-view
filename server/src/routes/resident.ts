@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { budgetSummary } from '../budget';
-import { chargesFor } from '../installments';
+import { YEAR, chargesFor, statementFor } from '../installments';
 import {
   MAX_LISTING_PHOTOS,
   PhotoError,
@@ -95,15 +95,25 @@ residentRouter.get('/charges', async (req, res) => {
   res.json({ charges });
 });
 
-// this home's maintenance charge for the year and its two installments, from management's sheet
+// this home's charges for the year (from management's sheets) and its statement: what it has paid
+// towards each, and what is left
 residentRouter.get('/installments', async (req, res) => {
   const unitId = await getUnitId(req.user!.accountId);
-  const unit = unitId ? await prisma.unit.findUnique({ where: { id: unitId }, select: { block: true, number: true } }) : null;
+  const unit = unitId ? await prisma.unit.findUnique({ where: { id: unitId }, select: { id: true, block: true, number: true } }) : null;
   if (!unit) {
     res.status(400).json({ error: 'No unit linked to this account' });
     return;
   }
-  res.json({ charges: chargesFor(unit.block, unit.number) });
+  const charges = chargesFor(unit.block, unit.number);
+  if (!charges) {
+    res.json({ charges: null, statement: null });
+    return;
+  }
+  const [payments, recordedAnywhere] = await Promise.all([
+    prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } }),
+    prisma.payment.count({ where: { line: { startsWith: `${YEAR}-` } } }),
+  ]);
+  res.json({ charges, statement: statementFor(charges, payments, recordedAnywhere > 0) });
 });
 
 residentRouter.get('/projects', async (_req, res) => {

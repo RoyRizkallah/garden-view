@@ -97,6 +97,7 @@ model Unit {
 
   account         Account?
   charges         Charge[]
+  payments        Payment[]
   requests        Request[]
   bookings        AmenityBooking[]
   listingRequests ListingRequest[]
@@ -170,6 +171,26 @@ model Account {
   bookings        AmenityBooking[]
   listingRequests ListingRequest[]
   serviceRequests ServiceRequest[]
+}
+
+/// A payment a home made towards its charges for the year (an installment or the additional fuel),
+/// recorded by building management when the money is received.
+model Payment {
+  id         String   @id @default(cuid())
+  unitId     String
+  unit       Unit     @relation(fields: [unitId], references: [id])
+  /// the charge it pays, as the server names it: "2026-1", "2026-2", "2026-fuel"
+  line       String
+  amount     Float
+  paidOn     DateTime
+  /// bank transfer, cash, cheque…
+  method     String?
+  note       String?
+  /// who recorded it (the admin's name)
+  recordedBy String?
+  createdAt  DateTime @default(now())
+
+  @@index([unitId])
 }
 
 model Charge {

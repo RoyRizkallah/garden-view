@@ -4,12 +4,13 @@
 //  - "Fuel Additional Budget, common areas" (prisma/data/fuel-additional-2026.json): the home's
 //    part of the extra fuel for the year.
 // Either may be a sealed .seed copy when the server has RESIDENTS_SEED_KEY. A resident is only ever
-// given the rows for their own home.
+// given the rows for their own home. What a home has paid is recorded by management as Payment
+// rows, each naming the line it pays (see statementFor).
 import { loadDataJson } from './sealed';
 
-export type Installment = { label: string; from: string; to: string; amount: number };
+export type Installment = { id: string; label: string; from: string; to: string; amount: number };
 /** a charge on top of the maintenance, such as the additional fuel */
-export type ExtraCharge = { label: string; note: string; amount: number };
+export type ExtraCharge = { id: string; label: string; note: string; amount: number };
 export type HomeCharges = {
   year: number;
   sharePerThousand: number;
@@ -24,7 +25,10 @@ export type HomeCharges = {
 type Row = { block: string; number: string; sharePerThousand: number; total: number; first: number; second: number };
 type FuelRow = { block: string; number: string; sharePerThousand: number; amount: number };
 
-const YEAR = 2026;
+export const YEAR = 2026;
+/** the names payments use for each line of the year's charges */
+export const LINES = { first: `${YEAR}-1`, second: `${YEAR}-2`, fuel: `${YEAR}-fuel` } as const;
+
 const normal = (value: string) => value.replace(/\s+/g, ' ').trim().toUpperCase();
 const isHome = (block: string, number: string) => (item: { block: string; number: string }) =>
   normal(item.block) === normal(block) && normal(item.number) === normal(number);
@@ -42,17 +46,83 @@ export function chargesFor(block: string, number: string): HomeCharges | null {
   if (!row) return null;
   const fuel = fuelRows()?.find(isHome(block, number));
   const extras: ExtraCharge[] = fuel
-    ? [{ label: 'Additional fuel', note: 'Common areas, your share of the extra fuel this year', amount: fuel.amount }]
+    ? [{ id: LINES.fuel, label: 'Additional fuel', note: 'Common areas, your share of the extra fuel this year', amount: fuel.amount }]
     : [];
   return {
     year: YEAR,
     sharePerThousand: row.sharePerThousand,
     maintenance: row.total,
     installments: [
-      { label: '1st installment', from: `${YEAR}-01-01`, to: `${YEAR}-06-30`, amount: row.first },
-      { label: '2nd installment', from: `${YEAR}-06-30`, to: `${YEAR}-12-31`, amount: row.second },
+      { id: LINES.first, label: '1st installment', from: `${YEAR}-01-01`, to: `${YEAR}-06-30`, amount: row.first },
+      { id: LINES.second, label: '2nd installment', from: `${YEAR}-06-30`, to: `${YEAR}-12-31`, amount: row.second },
     ],
     extras,
     total: row.total + extras.reduce((sum, extra) => sum + extra.amount, 0),
+  };
+}
+
+export type PaymentRecord = { id: string; line: string; amount: number; paidOn: Date; method: string | null; note: string | null };
+export type LineStatus = 'PAID' | 'PART' | 'DUE' | 'NOT_RECORDED';
+export type StatementLine = {
+  id: string;
+  label: string;
+  /** the half-year an installment covers; none for an extra charge */
+  from?: string;
+  to?: string;
+  note?: string;
+  amount: number;
+  paid: number;
+  balance: number;
+  status: LineStatus;
+};
+export type Statement = {
+  year: number;
+  lines: StatementLine[];
+  due: number;
+  paid: number;
+  balance: number;
+  /** management has started recording payments: until then nothing can be called unpaid */
+  recorded: boolean;
+  payments: Array<{ id: string; line: string; lineLabel: string; amount: number; paidOn: string; method: string | null; note: string | null }>;
+};
+
+const cents = (value: number) => Math.round(value * 100) / 100;
+
+/**
+ * A home's statement for the year: each line's amount, what has been paid towards it and what is
+ * left, the totals, and the payments themselves, newest first. While management has not recorded
+ * any payment yet (`recorded` false), no line is called due: it is "not recorded".
+ */
+export function statementFor(charges: HomeCharges, payments: PaymentRecord[], recorded: boolean): Statement {
+  const lines = [
+    ...charges.installments.map(({ id, label, from, to, amount }) => ({ id, label, from, to, amount })),
+    ...charges.extras.map(({ id, label, note, amount }) => ({ id, label, note, amount })),
+  ].map((line): StatementLine => {
+    const paid = cents(payments.filter((payment) => payment.line === line.id).reduce((sum, payment) => sum + payment.amount, 0));
+    const balance = cents(Math.max(0, line.amount - paid));
+    const status: LineStatus = !recorded ? 'NOT_RECORDED' : balance <= 0 ? 'PAID' : paid > 0 ? 'PART' : 'DUE';
+    return { ...line, paid, balance, status };
+  });
+  const labelOf = new Map(lines.map((line) => [line.id, line.label]));
+  const due = cents(lines.reduce((sum, line) => sum + line.amount, 0));
+  const paid = cents(lines.reduce((sum, line) => sum + line.paid, 0));
+  return {
+    year: charges.year,
+    lines,
+    due,
+    paid,
+    balance: cents(lines.reduce((sum, line) => sum + line.balance, 0)),
+    recorded,
+    payments: [...payments]
+      .sort((a, b) => b.paidOn.getTime() - a.paidOn.getTime())
+      .map((payment) => ({
+        id: payment.id,
+        line: payment.line,
+        lineLabel: labelOf.get(payment.line) ?? payment.line,
+        amount: payment.amount,
+        paidOn: payment.paidOn.toISOString().slice(0, 10),
+        method: payment.method,
+        note: payment.note,
+      })),
   };
 }

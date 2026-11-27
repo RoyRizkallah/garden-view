@@ -52,8 +52,44 @@ export type Charge = {
 export type AdminCharge = Charge & { unit: { block: string; number: string } };
 
 /** a home's maintenance for the year, from management's installments sheet (ISO dates) */
-export type Installment = { label: string; from: string; to: string; amount: number };
-export type ExtraCharge = { label: string; note: string; amount: number };
+export type Installment = { id: string; label: string; from: string; to: string; amount: number };
+export type ExtraCharge = { id: string; label: string; note: string; amount: number };
+
+/** PAID, PART (part paid), DUE, or NOT_RECORDED while management has not started recording payments */
+export type LineStatus = 'PAID' | 'PART' | 'DUE' | 'NOT_RECORDED';
+export type StatementLine = {
+  id: string;
+  label: string;
+  from?: string;
+  to?: string;
+  note?: string;
+  amount: number;
+  paid: number;
+  balance: number;
+  status: LineStatus;
+};
+export type StatementPayment = {
+  id: string;
+  line: string;
+  lineLabel: string;
+  amount: number;
+  /** YYYY-MM-DD */
+  paidOn: string;
+  method: string | null;
+  note: string | null;
+};
+/** a home's year: each charge, what was paid towards it and what is left, and the payments */
+export type Statement = {
+  year: number;
+  lines: StatementLine[];
+  due: number;
+  paid: number;
+  balance: number;
+  /** management has started recording payments; until then nothing is called unpaid */
+  recorded: boolean;
+  payments: StatementPayment[];
+};
+export type AdminPaymentsHome = { unitId: string; block: string; number: string; ownerName: string | null; statement: Statement };
 export type HomeCharges = {
   year: number;
   sharePerThousand: number;
