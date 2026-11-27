@@ -3056,3 +3056,71 @@
 .rs-shell .wk-more.is-main {
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
+
+/* Home services: a trade residents reach directly on WhatsApp */
+.svc-whatsapp {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: auto;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: #1f7a4d;
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.svc-whatsapp span {
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.svc-whatsapp:hover {
+  background: #186640;
+}
+.svc-whatsapp.is-wide {
+  justify-content: center;
+  width: 100%;
+  padding: 13px 18px;
+}
+.svc-direct {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.svc-direct p {
+  margin: 0;
+  color: #3c4d43;
+  font-size: 14.5px;
+}
+/* the WhatsApp button sits where "Request support" would, with its number underneath */
+.svc-whatsapp-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.svc-whatsapp-wrap.is-card {
+  margin-top: auto;
+}
+.svc-whatsapp-wrap .svc-whatsapp {
+  flex-wrap: nowrap;
+  margin-top: 0;
+  padding: 9px 16px;
+  font-size: 14px;
+}
+.svc-whatsapp-number {
+  color: #6b7c72;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.svc-whatsapp-wrap.is-wide {
+  align-items: stretch;
+  text-align: center;
+}
+.svc-whatsapp-wrap.is-wide .svc-whatsapp {
+  justify-content: center;
+  padding: 13px 18px;
+}

@@ -9,14 +9,25 @@ import {
   IconSparkle,
   IconSun,
   IconWaves,
+  IconWhatsapp,
   IconWrench,
 } from '../../components/Icons';
 import { api, ApiError, type ServiceCategory, type ServiceRequest, type ServiceStatus } from '../api';
+import { useAuth } from '../AuthContext';
 import PageHeader from '../PageHeader';
 
-const SERVICES: { id: ServiceCategory; title: string; blurb: string; icon: typeof IconLamp }[] = [
+/** a trade residents reach directly on WhatsApp instead of through a request (number in international form, digits only) */
+type Direct = { number: string; display: string };
+
+const SERVICES: { id: ServiceCategory; title: string; blurb: string; icon: typeof IconLamp; whatsapp?: Direct }[] = [
   { id: 'ELECTRICIAN', title: 'Electrician', blurb: 'Lighting, outlets and electrical repairs', icon: IconLamp },
-  { id: 'PLUMBER', title: 'Plumber', blurb: 'Leaks, fittings and water systems', icon: IconWaves },
+  {
+    id: 'PLUMBER',
+    title: 'Plumber',
+    blurb: 'Leaks, fittings and water systems',
+    icon: IconWaves,
+    whatsapp: { number: '96171632631', display: '+961 71 632 631' },
+  },
   { id: 'AIR_CONDITIONING', title: 'Air conditioning', blurb: 'Cooling checks and maintenance', icon: IconSun },
   { id: 'CLEANING', title: 'Cleaning', blurb: 'A fresh start for your space', icon: IconSparkle },
   { id: 'HANDYMAN', title: 'Handyman', blurb: 'Everyday fixes and small repairs', icon: IconHammer },
@@ -31,7 +42,30 @@ const STATUS_LABEL: Record<ServiceStatus, string> = {
   DECLINED: 'Closed',
 };
 
-const titleOf = (category: ServiceCategory) => SERVICES.find((service) => service.id === category)?.title ?? 'Service';
+const serviceOf = (category: ServiceCategory) => SERVICES.find((service) => service.id === category);
+const titleOf = (category: ServiceCategory) => serviceOf(category)?.title ?? 'Service';
+
+/** a WhatsApp chat with the trade, opened with who is asking and from which home */
+function whatsappLink(direct: Direct, trade: string, name?: string, unit?: { block: string; number: string } | null) {
+  const who = [name ? `this is ${name}` : 'this is a resident', 'from Garden View', unit ? `(residence ${unit.number}, Block ${unit.block})` : '']
+    .filter(Boolean)
+    .join(' ');
+  const text = `Hello, ${who}. I need a ${trade.toLowerCase()}.`;
+  return `https://wa.me/${direct.number}?text=${encodeURIComponent(text)}`;
+}
+
+/** the button that opens the WhatsApp chat, with the number it goes to */
+function WhatsAppButton({ direct, trade, className }: { direct: Direct; trade: string; className: string }) {
+  const { account } = useAuth();
+  return (
+    <div className={`svc-whatsapp-wrap ${className}`}>
+      <a className="svc-whatsapp" href={whatsappLink(direct, trade, account?.name, account?.unit)} target="_blank" rel="noreferrer">
+        <IconWhatsapp size={16} /> WhatsApp the {trade.toLowerCase()}
+      </a>
+      <span className="svc-whatsapp-number">{direct.display}</span>
+    </div>
+  );
+}
 
 export default function Services() {
   const [requests, setRequests] = useState<ServiceRequest[] | null>(null);
@@ -41,6 +75,8 @@ export default function Services() {
   const [category, setCategory] = useState<ServiceCategory>('ELECTRICIAN');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  /** the chosen trade's WhatsApp, when residents reach it directly */
+  const chosenDirect = serviceOf(category)?.whatsapp;
 
   function load() {
     api
@@ -127,9 +163,13 @@ export default function Services() {
             </span>
             <h2>{service.title}</h2>
             <p>{service.blurb}</p>
-            <button type="button" onClick={() => openFor(service.id)}>
-              Request support <IconArrowRight size={14} />
-            </button>
+            {service.whatsapp ? (
+              <WhatsAppButton direct={service.whatsapp} trade={service.title} className="is-card" />
+            ) : (
+              <button type="button" onClick={() => openFor(service.id)}>
+                Request support <IconArrowRight size={14} />
+              </button>
+            )}
           </article>
         ))}
       </div>
@@ -183,29 +223,38 @@ export default function Services() {
                 </select>
               </label>
             )}
-            <label>
-              What should they do?
-              <textarea
-                required
-                minLength={8}
-                rows={5}
-                value={description}
-                placeholder="Where it is, and what is wrong."
-                onChange={(e) => setDescription(e.target.value)}
-              />
-            </label>
-            <label>
-              When works for you
-              <input
-                value={timing}
-                placeholder="This week, mornings, after 5…"
-                onChange={(e) => setTiming(e.target.value)}
-              />
-            </label>
-            {error && <p className="svc-error">{error}</p>}
-            <button type="submit" className="btn btn-primary" disabled={submitting}>
-              {submitting ? 'Sending…' : 'Send request'}
-            </button>
+            {chosenDirect ? (
+              <div className="svc-direct">
+                <p>Message the {titleOf(category).toLowerCase()} directly on WhatsApp and tell them what you need.</p>
+                <WhatsAppButton direct={chosenDirect} trade={titleOf(category)} className="is-wide" />
+              </div>
+            ) : (
+              <>
+                <label>
+                  What should they do?
+                  <textarea
+                    required
+                    minLength={8}
+                    rows={5}
+                    value={description}
+                    placeholder="Where it is, and what is wrong."
+                    onChange={(e) => setDescription(e.target.value)}
+                  />
+                </label>
+                <label>
+                  When works for you
+                  <input
+                    value={timing}
+                    placeholder="This week, mornings, after 5…"
+                    onChange={(e) => setTiming(e.target.value)}
+                  />
+                </label>
+                {error && <p className="svc-error">{error}</p>}
+                <button type="submit" className="btn btn-primary" disabled={submitting}>
+                  {submitting ? 'Sending…' : 'Send request'}
+                </button>
+              </>
+            )}
           </form>
           </div>,
           document.body,
