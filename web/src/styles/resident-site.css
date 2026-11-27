@@ -3133,3 +3133,81 @@ button.rs-login-back {
   font: inherit;
   cursor: pointer;
 }
+
+/* ---------- Home shortcuts: a colour each; on a phone, small two-up tiles ---------- */
+.rs-shell .rs-quick a {
+  --tone: var(--r-green);
+  --tone-soft: var(--r-green-soft);
+}
+.rs-shell .rs-quick a.is-clay {
+  --tone: #a65a37;
+  --tone-soft: #f6e6dc;
+}
+.rs-shell .rs-quick a.is-green {
+  --tone: #2f6b4a;
+  --tone-soft: #e1efe5;
+}
+.rs-shell .rs-quick a.is-sky {
+  --tone: #3a6688;
+  --tone-soft: #e2ecf4;
+}
+.rs-shell .rs-quick a.is-gold {
+  --tone: #8f6d2e;
+  --tone-soft: #f6ecd4;
+}
+.rs-shell .rs-quick .rs-quick-icon {
+  background: var(--tone-soft);
+  color: var(--tone);
+}
+.rs-shell .rs-quick a:hover {
+  border-color: transparent;
+  box-shadow: 0 0 0 1.5px var(--tone), var(--r-shadow);
+}
+@media (max-width: 780px) {
+  .rs-shell .rs-quick {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .rs-shell .rs-quick a {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px;
+    border-radius: 14px;
+    background: linear-gradient(160deg, var(--tone-soft), #fff 75%);
+  }
+  .rs-shell .rs-quick .rs-quick-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--tone);
+    color: #fff;
+  }
+  .rs-shell .rs-quick strong {
+    font-size: 13.5px;
+  }
+  .rs-shell .rs-quick span span {
+    display: none;
+  }
+}
+
+/* ---------- Phone header: a back button, and the resident's initials ---------- */
+.rs-shell .rs-mobile-start {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.rs-shell .rs-mobile-back {
+  flex: none;
+  background: none;
+  cursor: pointer;
+}
+.rs-shell .rs-mobile-avatar {
+  background: var(--r-gold);
+  border-color: var(--r-gold) !important;
+  color: #131310 !important;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}

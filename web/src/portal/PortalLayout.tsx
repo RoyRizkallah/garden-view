@@ -12,9 +12,9 @@ import {
   IconBuilding,
   IconDocument,
   IconTag,
-  IconUser,
   IconLogout,
   IconChevronRight,
+  IconChevronLeft,
   IconCalendar,
   IconUsers,
   IconWrench,
@@ -45,7 +45,7 @@ const GROUPS: { label: string; links: NavItem[] }[] = [
     links: [
       { to: '/portal/residence', label: 'My Residence', icon: IconBuilding },
       { to: '/portal/services', label: 'Home Services', short: 'Services', icon: IconWrench, primary: true },
-      { to: '/portal/requests', label: 'Requests', icon: IconClipboard, primary: true },
+      { to: '/portal/requests', label: 'Requests', icon: IconClipboard },
       { to: '/portal/sell-rent', label: 'Sell & Rent', icon: IconTag },
     ],
   },
@@ -54,7 +54,7 @@ const GROUPS: { label: string; links: NavItem[] }[] = [
     links: [
       { to: '/portal/charges', label: 'Charges', icon: IconWallet, primary: true },
       { to: '/portal/budget', label: 'Budget', icon: IconPieChart },
-      { to: '/portal/projects', label: 'Project Progress', icon: IconChart },
+      { to: '/portal/projects', label: 'Project Progress', short: 'Projects', icon: IconChart, primary: true },
       { to: '/portal/voting', label: 'Voting', icon: IconBallot },
       { to: '/portal/meetings', label: 'Meetings', icon: IconCalendar },
       {
@@ -73,7 +73,7 @@ const GROUPS: { label: string; links: NavItem[] }[] = [
 
 const LINKS = GROUPS.flatMap((group) => group.links);
 /** Mobile order: the four things a resident reaches for most, then More. */
-const PRIMARY = ['/portal', '/portal/charges', '/portal/requests', '/portal/services']
+const PRIMARY = ['/portal', '/portal/charges', '/portal/projects', '/portal/services']
   .map((path) => LINKS.find((link) => link.to === path))
   .filter((link): link is NavItem => Boolean(link));
 /** the More sheet lists a section's own pages in place of the section */
@@ -85,8 +85,11 @@ export default function PortalLayout() {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
 
+  // a new page closes the More sheet and starts at the top, like the public site
   useEffect(() => {
     setMoreOpen(false);
+    // instant: the page's smooth scrolling would otherwise glide up through the old position
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [pathname]);
 
   useEffect(() => {
@@ -101,6 +104,12 @@ export default function PortalLayout() {
   async function handleLogout() {
     await logout();
     navigate('/login', { replace: true });
+  }
+
+  /** the page before, or the overview when the portal was opened straight on this page */
+  function goBack() {
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/portal');
   }
 
   const moreActive = SECONDARY.some((link) => pathname.startsWith(link.to));
@@ -181,13 +190,25 @@ export default function PortalLayout() {
       </aside>
 
       <header className="rs-mobile-bar">
-        <Link to="/portal" className="rs-mobile-brand">
-          <img src="/images/logo-icon-128.png" alt="" width={28} height={24} />
-          Garden View
-        </Link>
+        <div className="rs-mobile-start">
+          {pathname !== '/portal' && (
+            <button type="button" className="rs-mobile-icon rs-mobile-back" aria-label="Back" onClick={goBack}>
+              <IconChevronLeft size={18} />
+            </button>
+          )}
+          <Link to="/portal" className="rs-mobile-brand">
+            <img src="/images/logo-icon-128.png" alt="" width={28} height={24} />
+            Garden View
+          </Link>
+        </div>
         <div className="rs-mobile-actions">
-          <Link to="/portal/profile" className="rs-mobile-icon" aria-label="Your account">
-            <IconUser size={17} />
+          <Link
+            to="/portal/profile"
+            className="rs-mobile-icon rs-mobile-avatar"
+            aria-label={`Your account: ${account?.name ?? ''}`}
+            title={account?.name}
+          >
+            {initials(account?.name)}
           </Link>
           <button type="button" className="rs-mobile-icon" aria-label="Sign out" onClick={handleLogout}>
             <IconLogout size={17} />

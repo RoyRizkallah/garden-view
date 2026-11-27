@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { WORKS, WORK_GROUPS, workImage, type Work, type WorkGroup, type WorkPhoto } from '../data/works';
+import { WORKS, workImage, type Work, type WorkPhoto } from '../data/works';
 import { IconChevronLeft, IconChevronRight, IconClose } from '../components/Icons';
 
 type Shot = { photo: WorkPhoto; caption: string };
-const FILTERS = ['All', ...WORK_GROUPS] as const;
-type Filter = 'All' | WorkGroup;
 
 /** every photo of a work in viewing order, each with what it shows */
 function shotsOf(work: Work): Shot[] {
@@ -106,32 +104,18 @@ function Viewer({ shots, index, onIndex, onClose }: { shots: Shot[]; index: numb
  * any further photos below. Any photo opens large, with the work's other photos one arrow away.
  */
 export default function WorksShowcase() {
-  const [filter, setFilter] = useState<Filter>('All');
   const [open, setOpen] = useState<{ work: Work; index: number } | null>(null);
-  const works = useMemo(() => (filter === 'All' ? WORKS : WORKS.filter((work) => work.group === filter)), [filter]);
+  const works = WORKS;
 
   return (
     <section className="wk" aria-labelledby="works-title">
       <header className="wk-head">
         <div>
-          <p className="wk-kicker">Done this year</p>
+          <p className="wk-kicker">2026</p>
           <h2 id="works-title">Before and after</h2>
           <p className="wk-lede">
             Works carried out on the building, photographed by building management. Tap a photo to see it larger.
           </p>
-        </div>
-        <div className="rs-chip-row" role="group" aria-label="Show works">
-          {FILTERS.map((option) => (
-            <button
-              key={option}
-              type="button"
-              className={filter === option ? 'is-active' : ''}
-              aria-pressed={filter === option}
-              onClick={() => setFilter(option)}
-            >
-              {option}
-            </button>
-          ))}
         </div>
       </header>
 
@@ -145,7 +129,7 @@ export default function WorksShowcase() {
                 <div>
                   <h3>{work.title}</h3>
                   <p className="wk-meta">
-                    {work.place} · {work.group}
+                    {work.place}
                   </p>
                 </div>
                 <p className="wk-summary">{work.summary}</p>

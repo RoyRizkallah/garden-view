@@ -352,7 +352,7 @@ export default function Overview() {
       </div>
 
       <nav className="rs-quick" aria-label="Shortcuts">
-        <Link to="/portal/requests">
+        <Link to="/portal/requests" className="is-clay">
           <span className="rs-quick-icon">
             <IconClipboard size={17} />
           </span>
@@ -361,7 +361,7 @@ export default function Overview() {
             <span>Or plan a renovation</span>
           </span>
         </Link>
-        <Link to="/portal/services">
+        <Link to="/portal/services" className="is-green">
           <span className="rs-quick-icon">
             <IconWrench size={17} />
           </span>
@@ -370,7 +370,7 @@ export default function Overview() {
             <span>A plumber, an electrician</span>
           </span>
         </Link>
-        <Link to="/portal/meetings">
+        <Link to="/portal/meetings" className="is-sky">
           <span className="rs-quick-icon">
             <IconCalendar size={17} />
           </span>
@@ -379,7 +379,7 @@ export default function Overview() {
             <span>Agendas and minutes</span>
           </span>
         </Link>
-        <Link to="/portal/documents">
+        <Link to="/portal/documents" className="is-gold">
           <span className="rs-quick-icon">
             <IconDocument size={17} />
           </span>
