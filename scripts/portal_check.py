@@ -1,7 +1,7 @@
 """Check the resident portal's pages on a phone and on a desktop, and keep a picture of each.
 
     python scripts/portal_check.py BASE EMAIL PASSWORD OUT ROUTE... [--width N] [--signed-out]
-                                   [--click TEXT]... [--motion]
+                                   [--click TEXT]... [--motion] [--screen]
 
 BASE      where the site is served, e.g. http://localhost:5201
 EMAIL     the resident to sign in as (use a test account, never a real resident's)
@@ -15,6 +15,7 @@ ROUTE     pages to visit. A bare name is under /portal ("charges" is /portal/cha
 --signed-out   do not sign in (for the sign-in page itself)
 --click TEXT   after the first look, press the control with this text and look again
 --motion       leave animations running (they are stilled by default so pictures are steady)
+--screen       keep a picture of the screen only, not the whole page (for something that covers the screen)
 
 For each page and width it saves OUT/<route>-<width>.png (the whole page) and prints: errors the
 page raised, how far it scrolls sideways, the smallest text on show, the shortest link, button or
@@ -148,6 +149,7 @@ def main() -> int:
     parser.add_argument("--signed-out", action="store_true")
     parser.add_argument("--click", action="append", default=[])
     parser.add_argument("--motion", action="store_true")
+    parser.add_argument("--screen", action="store_true")
     args = parser.parse_args()
 
     base = args.base.rstrip("/")
@@ -205,7 +207,7 @@ def main() -> int:
                 page.evaluate("document.fonts.ready")
                 page.wait_for_timeout(700)
                 name = file_name(route)
-                page.screenshot(path=str(out / f"{name}-{width}.png"), full_page=True)
+                page.screenshot(path=str(out / f"{name}-{width}.png"), full_page=not args.screen)
                 all_ok &= report(f"{url_for(base, route)}  at {width}px", page.evaluate(AUDIT), list(errors))
 
                 for step, text in enumerate(args.click, start=1):
@@ -223,7 +225,7 @@ def main() -> int:
                         continue
                     target.click()
                     page.wait_for_timeout(900)
-                    page.screenshot(path=str(out / f"{name}-{width}-step{step}.png"), full_page=True)
+                    page.screenshot(path=str(out / f"{name}-{width}-step{step}.png"), full_page=not args.screen)
                     all_ok &= report(f"  after pressing \"{text}\"", page.evaluate(AUDIT), list(errors))
             context.close()
         browser.close()

@@ -1912,3 +1912,351 @@
     padding: 2px 22px 8px;
   }
 }
+
+/* ---------- Works: before and after, large and labelled ---------- */
+
+.fc-work-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.fc-work {
+  padding: 18px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: 22px;
+  background: var(--fc-card);
+}
+
+.fc .fc-work h3 {
+  margin: 0;
+  color: var(--fc-ink);
+  font-size: 20px;
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fc-work-place {
+  margin: 2px 0 0;
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+.fc-work-summary {
+  margin: 8px 0 0;
+  color: var(--fc-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.fc-pair {
+  margin: 14px 0 0;
+}
+
+/* one above the other on a phone, side by side where there is room */
+.fc-pair-photos,
+.fc-more-photos {
+  display: grid;
+  gap: 10px;
+}
+
+.fc-pair figcaption {
+  margin-top: 8px;
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+.fc-more-photos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 10px;
+}
+
+/* a photograph that opens larger: its word ("Before", "After") is written on it */
+.fc-shot {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 14px;
+  background: #e4dccb;
+  cursor: zoom-in;
+}
+
+.fc-shot img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fc-shot-tag {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: var(--fc-ivory);
+  color: var(--fc-ink);
+  font: 700 15px/1.3 var(--fc-font);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+.fc-shot-tag.is-after {
+  background: var(--fc-deep);
+  color: var(--fc-ivory);
+}
+
+@media (min-width: 620px) {
+  .fc-pair-photos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .fc-more-photos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .fc-work-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 18px;
+  }
+
+  .fc-work {
+    padding: 22px;
+  }
+}
+
+/* the photo opened larger: dark, the photo whole, and worded buttons */
+.fc-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgba(10, 18, 14, 0.97);
+  color: var(--fc-ivory);
+  font-family: var(--fc-font);
+}
+
+.fc-viewer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fc-viewer-top p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fc-viewer figure {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  min-height: 0;
+  margin: 0;
+}
+
+.fc-viewer img {
+  place-self: center;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border-radius: 10px;
+  object-fit: contain;
+}
+
+.fc-viewer figcaption {
+  font-size: 16px;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.fc-viewer-steps {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, 460px);
+  margin: 0 auto;
+}
+
+.fc-viewer-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--fc-ivory);
+  color: var(--fc-ink);
+  font: 700 17px/1 var(--fc-font);
+  cursor: pointer;
+}
+
+.fc.fc-viewer button:focus-visible {
+  outline-color: var(--fc-gold);
+}
+
+/* ---------- a work under way: where it stands, its facts, its steps ---------- */
+
+/* a choice among a few: worded buttons, the chosen one filled */
+.fc-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.fc-choice button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid #cdc3ab;
+  border-radius: 999px;
+  background: var(--fc-card);
+  color: var(--fc-ink);
+  font: 600 16px/1 var(--fc-font);
+  cursor: pointer;
+}
+
+.fc-choice button.is-on {
+  border-color: var(--fc-deep);
+  background: var(--fc-deep);
+  color: var(--fc-ivory);
+}
+
+.fc-project-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fc-progress.is-on-paper {
+  background: #ebe3d0;
+}
+
+.fc-progress.is-on-paper span {
+  background: var(--fc-deep);
+}
+
+.fc-project-progress p {
+  margin: 6px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fc-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0 0;
+}
+
+.fc-facts dt {
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+.fc-facts dd {
+  margin: 1px 0 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fc-steps-title {
+  margin: 18px 0 0;
+  padding-top: 14px;
+  border-top: 1px solid var(--fc-line);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fc-steps {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.fc-step-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 2px solid #cdc3ab;
+  border-radius: 50%;
+  color: var(--fc-quiet);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.fc-steps .is-done .fc-step-mark {
+  border-color: #2f6b4a;
+  background: #2f6b4a;
+  color: #fff;
+}
+
+.fc-steps .is-current .fc-step-mark {
+  border-color: var(--fc-gold);
+  background: #f6ecd4;
+  color: #6b4f17;
+}
+
+.fc-step-text {
+  display: grid;
+  gap: 1px;
+  padding-top: 3px;
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.fc-step-text > span {
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+/* the two lists of the Works page, chosen by two buttons that share the width */
+.fc-works-choice {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 4px;
+}
+
+.fc-works-choice button {
+  min-height: 56px;
+  padding: 6px 10px;
+  line-height: 1.2;
+}
+
+@media (min-width: 620px) {
+  .fc-works-choice {
+    display: flex;
+  }
+
+  .fc-works-choice button {
+    padding: 0 24px;
+  }
+}
