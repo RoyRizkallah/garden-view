@@ -1,21 +1,22 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
-import { IconArrowRight, IconCalendar, IconCheck, IconClose, IconMapPin } from '../../components/Icons';
+import { IconChevronRight, IconWhatsapp } from '../../components/Icons';
 import { api, type ResidentMeeting } from '../api';
 import { useAuth } from '../AuthContext';
 import { ANTHONY_WHATSAPP } from '../people';
 import PageHeader from '../PageHeader';
+import { StatusTag } from '../facade/ui';
 
 const SLOTS = ['09:00', '10:00', '11:00', '14:00', '15:00'];
 const BEIRUT = 'Asia/Beirut';
 
+/** a meeting's day and time as Beirut has them, in words */
 function beirutParts(iso: string) {
   const date = new Date(iso);
-  const month = date.toLocaleDateString('en-GB', { month: 'short', timeZone: BEIRUT }).toUpperCase();
-  const day = date.toLocaleDateString('en-GB', { day: 'numeric', timeZone: BEIRUT });
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: BEIRUT });
-  const full = date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BEIRUT });
-  return { month, day, time, full };
+  return {
+    day: date.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BEIRUT }),
+    dayWithYear: date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: BEIRUT }),
+    time: date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: BEIRUT }),
+  };
 }
 
 function upcomingWeekdays(count = 12) {
@@ -39,11 +40,29 @@ function slotEnd(slot: string) {
   return end.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
+/** what a meeting will cover, or covered: its agenda in order */
+function Agenda({ meeting }: { meeting: ResidentMeeting }) {
+  if (meeting.agenda.length === 0) return null;
+  return (
+    <ol className="fc-agenda">
+      {meeting.agenda.map((item) => (
+        <li key={item.id}>
+          <strong>{item.title}</strong>
+          {item.detail && <span>{item.detail}</span>}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/**
+ * Meetings: the next meeting of the building first (when, where, what is on its agenda), then
+ * the others as rows that open, then a short form to ask the chairman for half an hour, which
+ * is sent to him on WhatsApp.
+ */
 export default function Meetings() {
   const [meetings, setMeetings] = useState<ResidentMeeting[] | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -52,122 +71,122 @@ export default function Meetings() {
       .catch((err) => setError(err.message));
   }, []);
 
-  const upcoming = (meetings ?? []).filter((meeting) => meeting.status === 'SCHEDULED');
-  const past = (meetings ?? []).filter((meeting) => meeting.status === 'HELD');
+  const upcoming = (meetings ?? []).filter((meeting) => meeting.status === 'SCHEDULED').sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+  const next = upcoming.find((meeting) => new Date(meeting.startsAt).getTime() >= Date.now()) ?? null;
+  const others = [
+    ...upcoming.filter((meeting) => meeting !== next),
+    ...(meetings ?? []).filter((meeting) => meeting.status === 'HELD').sort((a, b) => b.startsAt.localeCompare(a.startsAt)),
+  ];
+  const nextWhen = next ? beirutParts(next.startsAt) : null;
 
   return (
-    <div className="rs-page talk-page">
+    <div className="rs-page">
       <PageHeader
-        kicker="Meetings"
-        title="Time to talk."
-        lede="Book a management meeting and see what’s on the building agenda."
+        title="Meetings"
+        lede="The building’s meetings and what is on their agenda. Times are Beirut time."
         actions={
-          <button type="button" className="rs-btn rs-btn-primary" onClick={() => setOpen(true)}>
-            Book a meeting
-          </button>
+          <a className="fc-pill" href="#ask">
+            Ask for a meeting
+          </a>
         }
       />
 
-      {error && <div className="note-card">{error}</div>}
+      {error && (
+        <p className="fc-alert" role="alert">
+          {error}
+        </p>
+      )}
 
-      <div className="talk-grid">
-        <section className="talk-agenda">
-          <header>
-            <h2>Transparent agenda</h2>
-            <span>Beirut time · GMT+2</span>
-          </header>
-          {meetings && upcoming.length === 0 && past.length === 0 && (
-            <p className="talk-empty">Nothing is published yet. Meetings appear here once management adds them.</p>
+      <div className="fc-split is-even">
+        <div>
+          {!meetings && !error && <p className="fc-note">Reading the meetings…</p>}
+
+          {meetings && next && nextWhen && (
+            <section className="fc-maincard" aria-labelledby="next-title">
+              <p className="fc-maincard-label" id="next-title">
+                Next meeting
+              </p>
+              <p className="fc-maincard-figure">
+                <span className="fc-maincard-words">{nextWhen.day}</span>
+              </p>
+              <p className="fc-maincard-note">
+                {next.title}. At {nextWhen.time}
+                {next.location ? `, ${next.location}` : ''}.
+              </p>
+              {next.summary && <p className="fc-maincard-note">{next.summary}</p>}
+              {next.agenda.length > 0 && (
+                <>
+                  <p className="fc-maincard-label fc-agenda-label">On the agenda</p>
+                  <Agenda meeting={next} />
+                </>
+              )}
+            </section>
           )}
-          <ul>
-            {upcoming.map((meeting) => (
-              <AgendaRow key={meeting.id} meeting={meeting} open={openId === meeting.id} onToggle={() => setOpenId(openId === meeting.id ? null : meeting.id)} />
-            ))}
-            {past.length > 0 && upcoming.length > 0 && <li className="talk-earlier">Earlier</li>}
-            {past.map((meeting) => (
-              <AgendaRow key={meeting.id} meeting={meeting} open={openId === meeting.id} onToggle={() => setOpenId(openId === meeting.id ? null : meeting.id)} />
-            ))}
-          </ul>
-        </section>
 
-        <aside className="talk-aside">
-          <span className="talk-aside-icon">
-            <IconCalendar size={18} />
-          </span>
-          <h2>
-            A focused conversation.
-            <br />
-            Time set aside for you.
-          </h2>
-          <p>Choose a 30-minute slot, add your topic, and Anthony Aour receives it on WhatsApp.</p>
-          <ul>
-            <li><IconCheck size={15} /> Weekdays · 09:00–15:30</li>
-            <li><IconCheck size={15} /> 30 minutes with the chairman</li>
-            <li><IconCheck size={15} /> Private subjects stay off the shared agenda</li>
-          </ul>
-          <button type="button" className="talk-choose" onClick={() => setOpen(true)}>
-            Choose a time <IconArrowRight size={15} />
-          </button>
-        </aside>
+          {meetings && !next && (
+            <section className="fc-empty">
+              <h2>No meeting is planned yet</h2>
+              <p>When building management sets the next meeting, its date and agenda appear here.</p>
+            </section>
+          )}
+
+          {others.length > 0 && (
+            <section aria-labelledby="others-title">
+              <h2 id="others-title" className="fc-h2">
+                Other meetings
+              </h2>
+              <p className="fc-note">Press a meeting to see its agenda and notes.</p>
+              <ol className="fc-posts">
+                {others.map((meeting) => {
+                  const when = beirutParts(meeting.startsAt);
+                  return (
+                    <li key={meeting.id}>
+                      <details className="fc-post">
+                        <summary>
+                          <span className="fc-post-name">
+                            {meeting.title}
+                            <span>
+                              {when.dayWithYear}, at {when.time}
+                              {meeting.location ? `, ${meeting.location}` : ''}
+                            </span>
+                          </span>
+                          <span className="fc-post-amount">
+                            <StatusTag tone={meeting.status === 'HELD' ? 'paid' : 'part'} label={meeting.status === 'HELD' ? 'Held' : 'Planned'} />
+                          </span>
+                          <span className="fc-post-go" aria-hidden="true">
+                            <IconChevronRight size={22} />
+                          </span>
+                        </summary>
+                        <div className="fc-meeting-detail">
+                          {meeting.summary && <p>{meeting.summary}</p>}
+                          <Agenda meeting={meeting} />
+                          {meeting.status === 'HELD' && meeting.notes && (
+                            <>
+                              <h3>Notes of the meeting</h3>
+                              <p className="fc-meeting-notes">{meeting.notes}</p>
+                            </>
+                          )}
+                          {!meeting.summary && meeting.agenda.length === 0 && !meeting.notes && <p>No agenda was published for this meeting.</p>}
+                        </div>
+                      </details>
+                    </li>
+                  );
+                })}
+              </ol>
+            </section>
+          )}
+        </div>
+
+        <div className="fc-split-main">
+          <AskForMeeting />
+        </div>
       </div>
-
-      {open && <BookingDialog onClose={() => setOpen(false)} />}
     </div>
   );
 }
 
-function AgendaRow({ meeting, open, onToggle }: { meeting: ResidentMeeting; open: boolean; onToggle: () => void }) {
-  const date = beirutParts(meeting.startsAt);
-  return (
-    <li>
-      <button type="button" className="talk-row" onClick={onToggle} aria-expanded={open}>
-        <time dateTime={meeting.startsAt}>
-          <strong>{date.day}</strong>
-          <span>{date.month}</span>
-        </time>
-        <span className="talk-row-copy">
-          <span className="talk-when">
-            {date.time}
-            {meeting.location ? ` · ${meeting.location}` : ''}
-            {meeting.status === 'HELD' ? ' · Held' : ''}
-          </span>
-          <strong>{meeting.title}</strong>
-          {meeting.summary && <em>{meeting.summary}</em>}
-        </span>
-      </button>
-      {open && (
-        <div className="talk-detail">
-          {meeting.agenda.length > 0 && (
-            <ol>
-              {meeting.agenda.map((item, index) => (
-                <li key={item.id}>
-                  <span>{String(index + 1).padStart(2, '0')}</span>
-                  <div>
-                    <strong>{item.title}</strong>
-                    {item.detail && <p>{item.detail}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
-          {meeting.location && (
-            <p className="talk-where">
-              <IconMapPin size={13} /> {meeting.location}
-            </p>
-          )}
-          {meeting.status === 'HELD' && meeting.notes && (
-            <div className="mtg-notes">
-              <p>Notes</p>
-              {meeting.notes}
-            </div>
-          )}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function BookingDialog({ onClose }: { onClose: () => void }) {
+/** Half an hour with the chairman: a day, a time and a subject, sent to him as a WhatsApp message. */
+function AskForMeeting() {
   const { account } = useAuth();
   const days = useMemo(upcomingWeekdays, []);
   const [date, setDate] = useState(days[0]?.value ?? '');
@@ -176,20 +195,8 @@ function BookingDialog({ onClose }: { onClose: () => void }) {
   const [details, setDetails] = useState('');
   const [visibility, setVisibility] = useState<'shared' | 'private'>('private');
 
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = '';
-    };
-  }, [onClose]);
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
+  function submit(event: FormEvent) {
+    event.preventDefault();
     const day = days.find((item) => item.value === date);
     const home = account?.unit ? `Block ${account.unit.block}, ${account.unit.number}` : 'Garden View';
     const lines = [
@@ -206,35 +213,18 @@ function BookingDialog({ onClose }: { onClose: () => void }) {
         ? 'Agenda: Private. Please keep this off the shared agenda.'
         : 'Agenda: Shared. Happy for the subject to appear on the building agenda.',
     ];
-    const url = `https://wa.me/${ANTHONY_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`;
-    window.open(url, '_blank', 'noopener,noreferrer');
-    onClose();
+    window.open(`https://wa.me/${ANTHONY_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
   }
 
-  return createPortal(
-    <div className="svc-drawer-back" onClick={onClose}>
-      <form
-        className="talk-dialog"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="booking-title"
-        onClick={(event) => event.stopPropagation()}
-        onSubmit={submit}
-      >
-        <header>
-          <div>
-            <p>Meet management</p>
-            <h2 id="booking-title">Let’s make time.</h2>
-          </div>
-          <button type="button" className="talk-x" aria-label="Close" onClick={onClose}>
-            <IconClose size={18} />
-          </button>
-        </header>
-        <p className="talk-dialog-lede">Choose a 30-minute slot. All times are local to Beirut.</p>
+  return (
+    <section className="fc-card" id="ask" aria-labelledby="ask-title">
+      <h2 id="ask-title">Ask for a meeting with the chairman</h2>
+      <p>Half an hour with Anthony Aour, on a weekday. Your request is sent to him on WhatsApp and he confirms the time.</p>
 
-        <label>
-          Choose a date
-          <select value={date} onChange={(e) => setDate(e.target.value)}>
+      <form className="fc-form" onSubmit={submit}>
+        <label className="fc-field">
+          <span>Which day?</span>
+          <select value={date} onChange={(event) => setDate(event.target.value)}>
             {days.map((day) => (
               <option key={day.value} value={day.value}>
                 {day.label}
@@ -243,46 +233,49 @@ function BookingDialog({ onClose }: { onClose: () => void }) {
           </select>
         </label>
 
-        <fieldset>
-          <legend>Available times</legend>
-          <div className="talk-slots">
+        <div className="fc-field">
+          <span id="slot-label">At what time?</span>
+          <div className="fc-choice" role="group" aria-labelledby="slot-label">
             {SLOTS.map((item) => (
-              <button key={item} type="button" className={item === slot ? 'is-on' : ''} onClick={() => setSlot(item)} aria-pressed={item === slot}>
+              <button key={item} type="button" className={item === slot ? 'is-on' : undefined} aria-pressed={item === slot} onClick={() => setSlot(item)}>
                 {item}
               </button>
             ))}
           </div>
-        </fieldset>
+        </div>
 
-        <label>
-          Meeting topic
-          <input required value={topic} placeholder="What would you like to discuss?" onChange={(e) => setTopic(e.target.value)} />
+        <label className="fc-field">
+          <span>What is it about?</span>
+          <input required value={topic} onChange={(event) => setTopic(event.target.value)} />
         </label>
 
-        <label>
-          Details
-          <span>optional</span>
-          <textarea rows={4} value={details} placeholder="Anything useful to know beforehand?" onChange={(e) => setDetails(e.target.value)} />
+        <label className="fc-field">
+          <span>Anything he should know beforehand? (You can leave this empty.)</span>
+          <textarea rows={3} value={details} onChange={(event) => setDetails(event.target.value)} />
         </label>
 
-        <label>
-          Agenda visibility
-          <select value={visibility} onChange={(e) => setVisibility(e.target.value as 'shared' | 'private')}>
-            <option value="private">Private</option>
-            <option value="shared">Shared agenda</option>
-          </select>
-        </label>
-        <p className="talk-hint">
-          {visibility === 'private'
-            ? 'Private subjects are sent only to Anthony. They are not added to the building agenda.'
-            : 'You are asking for the subject to be listed on the shared agenda. Anthony confirms that.'}
-        </p>
+        <div className="fc-field">
+          <span id="agenda-label">Should the subject be on the building’s agenda?</span>
+          <div className="fc-choice fc-choice-two" role="group" aria-labelledby="agenda-label">
+            <button type="button" className={visibility === 'private' ? 'is-on' : undefined} aria-pressed={visibility === 'private'} onClick={() => setVisibility('private')}>
+              No, keep it private
+            </button>
+            <button type="button" className={visibility === 'shared' ? 'is-on' : undefined} aria-pressed={visibility === 'shared'} onClick={() => setVisibility('shared')}>
+              Yes, share it
+            </button>
+          </div>
+          <span className="fc-hint">
+            {visibility === 'private'
+              ? 'A private subject goes only to Anthony. It is not added to the building’s agenda.'
+              : 'You are asking for the subject to be listed on the shared agenda. Anthony confirms that.'}
+          </span>
+        </div>
 
-        <button type="submit" className="talk-choose">
-          Send on WhatsApp <IconArrowRight size={15} />
+        <button type="submit" className="fc-btn">
+          <IconWhatsapp size={22} />
+          Send on WhatsApp
         </button>
       </form>
-    </div>,
-    document.body,
+    </section>
   );
 }

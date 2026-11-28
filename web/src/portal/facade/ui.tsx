@@ -13,13 +13,15 @@ type BigRowProps = {
   title: string;
   /** one line under the title */
   note?: ReactNode;
+  /** a word beside the arrow saying what pressing does, where the title alone does not ("Open") */
+  go?: string;
 } & ({ to: string; href?: undefined; external?: undefined } | { href: string; to?: undefined; external?: boolean });
 
 /**
  * One thing a resident can do, as a row the whole width of the page: a picture in a tinted
  * circle, what it is in large words, one line saying more, and an arrow. All of it is the link.
  */
-export function BigRow({ icon: RowIcon, tone, title, note, to, href, external }: BigRowProps) {
+export function BigRow({ icon: RowIcon, tone, title, note, go, to, href, external }: BigRowProps) {
   const inside = (
     <>
       <span className={`fc-row-icon is-${tone}`} aria-hidden="true">
@@ -29,7 +31,8 @@ export function BigRow({ icon: RowIcon, tone, title, note, to, href, external }:
         <span className="fc-row-title">{title}</span>
         {note && <span className="fc-row-note">{note}</span>}
       </span>
-      <span className="fc-row-go" aria-hidden="true">
+      <span className="fc-row-go">
+        {go}
         <IconChevronRight size={22} />
       </span>
     </>
@@ -52,7 +55,8 @@ type MainCardProps = {
   label: string;
   figure: ReactNode;
   note?: ReactNode;
-  action?: { to: string; label: string };
+  /** the one button: a page of the portal (`to`), or a file that opens in a new tab (`href`) */
+  action?: { to: string; label: string } | { href: string; label: string };
 };
 
 /** The one thing a page is about: a label, a large figure, a sentence, and one gold button. */
@@ -62,11 +66,16 @@ export function MainCard({ label, figure, note, action }: MainCardProps) {
       <p className="fc-maincard-label">{label}</p>
       <p className="fc-maincard-figure">{figure}</p>
       {note && <p className="fc-maincard-note">{note}</p>}
-      {action && (
-        <Link className="fc-btn is-gold" to={action.to}>
-          {action.label}
-        </Link>
-      )}
+      {action &&
+        ('to' in action ? (
+          <Link className="fc-btn is-gold" to={action.to}>
+            {action.label}
+          </Link>
+        ) : (
+          <a className="fc-btn is-gold" href={action.href} target="_blank" rel="noreferrer">
+            {action.label}
+          </a>
+        ))}
     </section>
   );
 }

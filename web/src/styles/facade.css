@@ -2891,3 +2891,235 @@
     display: none;
   }
 }
+
+/* ---------- Documents, meetings, voting ---------- */
+
+/* a word beside a row's arrow ("Open") */
+.fc-row-go {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fc-row.is-waiting {
+  border-style: dashed;
+  background: transparent;
+}
+
+.fc-split > .fc-maincard {
+  align-self: start;
+}
+
+/* what a meeting covers, in order */
+.fc-agenda {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 0;
+  padding-left: 24px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.fc-agenda li::marker {
+  font-weight: 700;
+}
+
+.fc-agenda strong {
+  display: block;
+  font-weight: 600;
+}
+
+.fc-agenda span {
+  display: block;
+  opacity: 0.85;
+  font-size: 15px;
+}
+
+.fc-maincard .fc-agenda-label {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(251, 243, 225, 0.22);
+}
+
+.fc-split.is-even > div:first-child > section + section {
+  margin-top: 6px;
+}
+
+.fc-meeting-detail {
+  padding: 14px 16px 16px;
+  border-top: 1px solid var(--fc-line);
+}
+
+.fc-meeting-detail p {
+  margin: 0;
+  color: var(--fc-ink);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.fc-meeting-detail .fc-agenda {
+  margin-top: 10px;
+}
+
+.fc .fc-meeting-detail h3 {
+  margin: 16px 0 4px;
+  color: #7d5e22;
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.fc-meeting-detail .fc-meeting-notes {
+  white-space: pre-line;
+}
+
+.fc-post-amount .fc-tag {
+  color: inherit;
+}
+
+.fc-post-amount .fc-tag.is-paid {
+  color: #1f5a3a;
+}
+
+.fc-post-amount .fc-tag.is-part {
+  color: #6b4f17;
+}
+
+/* a field that is a group of buttons has its question above it like any other field */
+.fc-field > .fc-choice {
+  margin-top: 0;
+}
+
+/* voting */
+.fc-votes {
+  display: grid;
+  gap: 14px;
+}
+
+.fc-split-main > .fc-choice + .fc-votes {
+  margin-top: 0;
+}
+
+.fc-vote-when {
+  margin: 8px 0 0;
+  color: var(--fc-quiet);
+  font-size: 16px;
+}
+
+.fc-vote-yours {
+  margin-top: 16px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #f3ecdc;
+}
+
+.fc-vote-ask {
+  margin: 0 0 12px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.fc-vote-choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.fc-vote-choices .fc-btn {
+  padding: 0 8px;
+}
+
+.fc-vote-choices .fc-btn.is-no {
+  background: #8e4222;
+}
+
+.fc-vote-choices .fc-btn.is-no:hover {
+  background: #a04f2c;
+}
+
+.fc-vote-choices .fc-btn.is-abstain {
+  border-color: var(--fc-deep);
+  background: var(--fc-card);
+  color: var(--fc-deep);
+}
+
+.fc-vote-yours .fc-hint {
+  margin-top: 10px;
+}
+
+.fc-vote-confirm {
+  display: grid;
+  gap: 10px;
+}
+
+.fc-vote-cast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: #1f5a3a;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.fc-vote-cast.is-closed {
+  color: var(--fc-quiet);
+  font-weight: 400;
+}
+
+.fc-tallies {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* one answer: its word, a bar, and its count in words */
+.fc-tally {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 10px;
+}
+
+.fc-tally-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fc-tally-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ebe3d0;
+}
+
+.fc-tally-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #2f6b4a;
+}
+
+.fc-tally-bar .is-no {
+  background: #a04f2c;
+}
+
+.fc-tally-bar .is-abstain {
+  background: #8a8472;
+}
+
+.fc-tally-value {
+  grid-column: 2;
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+@media (min-width: 620px) {
+  .fc-vote-confirm {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

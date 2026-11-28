@@ -2,22 +2,29 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, mediaUrl, type GvDocument } from '../api';
 import { shortDate } from '../format';
 import PageHeader from '../PageHeader';
-import { IconDocument, IconMail, IconSparkle, IconPieChart, IconChevronRight, IconArrowRight } from '../../components/Icons';
+import { BigRow, MainCard, type RowTone } from '../facade/ui';
+import { IconDocument, IconMail, IconSparkle, IconPieChart } from '../../components/Icons';
 import { categoryRank } from '../../data/documentCategories';
 
-const CATEGORY_ICON: Record<string, typeof IconDocument> = {
-  'Quarterly letters': IconMail,
-  Updates: IconSparkle,
-  Budget: IconPieChart,
+const CATEGORY: Record<string, { icon: typeof IconDocument; tone: RowTone }> = {
+  'Quarterly letters': { icon: IconMail, tone: 'gold' },
+  Updates: { icon: IconSparkle, tone: 'sky' },
+  Budget: { icon: IconPieChart, tone: 'green' },
 };
+const OTHER = { icon: IconDocument, tone: 'stone' as RowTone };
 
-function fileType(url: string) {
-  if (!url) return 'Pending';
+/** what kind of file a document is, in a word, from its address */
+function fileKind(url: string) {
   if (/\.pdf$/i.test(url)) return 'PDF';
-  if (/\.(jpe?g|png|webp|avif)$/i.test(url)) return 'Image';
-  return 'File';
+  if (/\.(jpe?g|png|webp|avif)$/i.test(url)) return 'picture';
+  return 'file';
 }
 
+/**
+ * Letters and budget: what building management has published, under plain headings (the
+ * quarterly letters, then updates, then the budget), newest first; each a row that opens the
+ * file. The latest quarterly letter is also given at the top.
+ */
 export default function Documents() {
   const [documents, setDocuments] = useState<GvDocument[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -45,103 +52,70 @@ export default function Documents() {
 
   return (
     <div className="rs-page">
-      <PageHeader
-        kicker="Documents"
-        title="Building documents"
-        lede="The quarterly letters, updates and budget from building management, to open or download."
-      />
-
-      {latestLetter && (
-        <a className="rs-letter" href={mediaUrl(latestLetter.fileUrl)} target="_blank" rel="noreferrer">
-          <span className="rs-letter-icon">
-            <IconMail size={22} />
-          </span>
-          <span className="rs-letter-text">
-            <span className="rs-letter-label">Latest quarterly letter</span>
-            <strong>{latestLetter.title}</strong>
-            <span>Published {shortDate(latestLetter.createdAt)}</span>
-          </span>
-          <span className="rs-letter-open">
-            Open <IconArrowRight size={15} />
-          </span>
-        </a>
-      )}
+      <PageHeader title="Letters and budget" lede="What building management has published, to open or keep." />
 
       {error && (
-        <div className="rs-note">
-          <IconDocument size={15} />
-          <span>{error}</span>
-        </div>
+        <p className="fc-alert" role="alert">
+          {error}
+        </p>
       )}
 
-      {!documents && !error && (
-        <div className="rs-note">
-          <IconDocument size={15} />
-          <span>Loading documents…</span>
-        </div>
-      )}
+      {!documents && !error && <p className="fc-note">Reading the documents…</p>}
 
       {documents && documents.length === 0 && (
-        <div className="rs-empty">
-          <span className="rs-empty-icon">
-            <IconDocument size={20} />
-          </span>
+        <section className="fc-empty">
           <h2>No documents published yet</h2>
-          <p>
-            Building management publishes the quarterly letters, updates and budget here. You will be able to open
-            and download each one.
-          </p>
-        </div>
+          <p>Building management publishes the quarterly letters, updates and budget here. You will be able to open each one.</p>
+        </section>
       )}
 
-      {grouped.map(([category, docs]) => {
-        const CategoryIcon = CATEGORY_ICON[category] ?? IconDocument;
-        return (
-          <section key={category} className="rs-doc-group">
-            <div className="rs-doc-head">
-              <span>
-                <CategoryIcon size={14} />
-              </span>
-              <p>{category}</p>
-            </div>
+      <div className="fc-split">
+        {latestLetter && (
+          <MainCard
+            label="Latest quarterly letter"
+            figure={<span className="fc-maincard-words">{latestLetter.title}</span>}
+            note={`Published on ${shortDate(latestLetter.createdAt)}.`}
+            action={{ href: mediaUrl(latestLetter.fileUrl), label: 'Open the letter' }}
+          />
+        )}
 
-            <div className="rs-doc-list">
-              {docs.map((document) => {
-                const type = fileType(document.fileUrl);
-                const body = (
-                  <>
-                    <span className="rs-doc-icon">
-                      <IconDocument size={17} />
-                    </span>
-                    <div>
-                      <strong>{document.title}</strong>
-                      <span>Added {shortDate(document.createdAt)}</span>
-                    </div>
-                    <span className="rs-doc-type">{type}</span>
-                    {document.fileUrl && <IconChevronRight size={16} />}
-                  </>
-                );
-
-                return document.fileUrl ? (
-                  <a
-                    key={document.id}
-                    className="rs-doc"
-                    href={mediaUrl(document.fileUrl)}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    {body}
-                  </a>
-                ) : (
-                  <div key={document.id} className="rs-doc" style={{ opacity: 0.7 }}>
-                    {body}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        );
-      })}
+        <div className="fc-split-main">
+          {grouped.map(([category, docs]) => {
+            const look = CATEGORY[category] ?? OTHER;
+            return (
+              <section key={category} aria-label={category}>
+                <h2 className="fc-h2">{category}</h2>
+                <div className="fc-rows">
+                  {docs.map((document) =>
+                    document.fileUrl ? (
+                      <BigRow
+                        key={document.id}
+                        href={mediaUrl(document.fileUrl)}
+                        external
+                        icon={look.icon}
+                        tone={look.tone}
+                        title={document.title}
+                        note={`Added on ${shortDate(document.createdAt)}, ${fileKind(document.fileUrl)}`}
+                        go="Open"
+                      />
+                    ) : (
+                      <div key={document.id} className="fc-row is-waiting">
+                        <span className="fc-row-icon is-stone" aria-hidden="true">
+                          <look.icon size={26} />
+                        </span>
+                        <span className="fc-row-text">
+                          <span className="fc-row-title">{document.title}</span>
+                          <span className="fc-row-note">Added on {shortDate(document.createdAt)}. The file is not available yet.</span>
+                        </span>
+                      </div>
+                    ),
+                  )}
+                </div>
+              </section>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }
