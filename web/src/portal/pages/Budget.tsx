@@ -5,11 +5,7 @@ import BudgetPanel from '../BudgetPanel';
 export default function Budget() {
   return (
     <div className="rs-page">
-      <PageHeader
-        kicker="The building"
-        title="Budget"
-        lede="The building’s budget for the year, the same for every home: where the maintenance goes, and the works planned on the building."
-      />
+      <PageHeader title="Budget" lede="What it costs to run the building this year, and the works planned on it." />
       <BudgetPanel />
     </div>
   );

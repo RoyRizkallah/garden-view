@@ -210,7 +210,13 @@ def main() -> int:
 
                 for step, text in enumerate(args.click, start=1):
                     errors.clear()
-                    target = page.get_by_role("button", name=text).or_(page.get_by_role("link", name=text)).first
+                    # a button or a link by its name, or the heading of a part that opens (a <summary>)
+                    target = (
+                        page.get_by_role("button", name=text)
+                        .or_(page.get_by_role("link", name=text))
+                        .or_(page.locator("summary").filter(has_text=text))
+                        .first
+                    )
                     if target.count() == 0:
                         print(f"\n  nothing to press called \"{text}\" on this page")
                         all_ok = False

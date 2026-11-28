@@ -57,7 +57,7 @@ export default function Charges() {
       )}
 
       {charges && statement && (
-        <div className="fc-charges-grid">
+        <div className="fc-split">
           {/* the year in three figures: the one that matters large, the other two beside it */}
           <section className="fc-maincard fc-year" aria-label={`Your ${statement.year} in figures`}>
             {statement.recorded ? (
@@ -103,7 +103,7 @@ export default function Charges() {
             <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>
           </section>
 
-          <div className="fc-charges-main">
+          <div className="fc-split-main">
             <section aria-labelledby="statement-title">
               <h2 id="statement-title" className="fc-h2">
                 Your {statement.year} statement
@@ -187,7 +187,7 @@ export default function Charges() {
             </section>
           </div>
 
-          <div className="fc-charges-more">
+          <div className="fc-split-more">
             <section className="fc-card" aria-labelledby="how-title">
               <h2 id="how-title">How to pay</h2>
               <p>
