@@ -34,6 +34,7 @@ const PortalMeetings = lazy(() => import('./portal/pages/Meetings'));
 const PortalPeople = lazy(() => import('./portal/pages/People'));
 const PortalPeopleSchedule = lazy(() => import('./portal/pages/PeopleSchedule'));
 const PortalProfile = lazy(() => import('./portal/pages/Profile'));
+const PortalMenu = lazy(() => import('./portal/pages/Menu'));
 const AdminLayout = lazy(() => import('./portal/AdminLayout'));
 const AdminOverview = lazy(() => import('./portal/admin/Overview'));
 const AdminCharges = lazy(() => import('./portal/admin/Charges'));
@@ -92,6 +93,7 @@ function App() {
           <Route path="sell-rent" element={deferred(PortalSellRent)} />
           <Route path="documents" element={deferred(PortalDocuments)} />
           <Route path="profile" element={deferred(PortalProfile)} />
+          <Route path="menu" element={deferred(PortalMenu)} />
         </Route>
       </Route>
 

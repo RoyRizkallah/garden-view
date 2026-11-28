@@ -1,5 +1,6 @@
 import { useId, type CSSProperties } from 'react';
 import { BLOCKS, LEVELS, homeWindows, type BlockLetter, type Cell } from './homeWindows';
+import { Hedge, Olive } from './garden';
 import { isDark, type SkyPhase } from './skyClock';
 
 /**
@@ -75,31 +76,6 @@ const crown = (tree: Tree, foot: number): Rect => ({
   y: foot - 120 * tree.scale,
   bottom: foot,
 });
-
-/** an olive tree, its trunk foot at the origin */
-function Olive({ x, y, scale }: { x: number; y: number; scale: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${scale})`}>
-      <path className="fc-f-trunk" d="M0 0C-3-18 4-34 0-54M0-40C-10-52-16-58-22-64M1-44C10-54 16-60 24-66" />
-      <ellipse className="fc-f-leaf-1" cx="-18" cy="-78" rx="26" ry="20" />
-      <ellipse className="fc-f-leaf-2" cx="20" cy="-80" rx="28" ry="21" />
-      <ellipse className="fc-f-leaf-3" cx="0" cy="-96" rx="30" ry="22" />
-      <ellipse className="fc-f-leaf-4" cx="-4" cy="-70" rx="22" ry="14" />
-      <ellipse className="fc-f-leaf-light" cx="6" cy="-104" rx="14" ry="8" />
-    </g>
-  );
-}
-
-/** the clipped hedge: a row of rounded tops from x0 to x1, standing on `foot` */
-function hedgePath(x0: number, x1: number, foot: number) {
-  const top = foot - 42;
-  let d = `M${x0} ${foot}V${top + 10}`;
-  for (let x = x0, index = 0; x < x1; x += 46, index += 1) {
-    const end = Math.min(x + 46, x1);
-    d += `Q${(x + end) / 2} ${top - 12 - (index % 2) * 5} ${end} ${top + 10 - (index % 3) * 2}`;
-  }
-  return `${d}V${foot}Z`;
-}
 
 export type FacadeHome = { block: string; stack: string; floors: number[] };
 
@@ -274,7 +250,7 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
         {trees.map((tree) => (
           <Olive key={tree.x} x={tree.x} y={HEIGHT - 16} scale={tree.scale} />
         ))}
-        <path className="fc-f-hedge" d={hedgePath(ground.x, ground.right, HEIGHT)} />
+        <Hedge from={ground.x} to={ground.right} foot={HEIGHT} />
       </g>
 
       {pill && label && (
