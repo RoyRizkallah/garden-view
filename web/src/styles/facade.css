@@ -1403,7 +1403,8 @@
     flex: 1 1 auto;
     height: auto;
     min-height: 0;
-    margin-top: 12px;
+    /* the sheet lies over the last 28px of the sky: the building is centred in what shows */
+    margin: 12px 28px 0 0;
     overflow: visible;
   }
 
