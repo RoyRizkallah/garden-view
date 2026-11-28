@@ -45,8 +45,8 @@ export function beirutMinutes(date = new Date()): number {
 export function useBeirutNow(): number {
   const [now, setNow] = useState(() => beirutMinutes());
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(beirutMinutes()), 30_000);
-    return () => window.clearInterval(timer);
+    const timer = setInterval(() => setNow(beirutMinutes()), 30_000);
+    return () => clearInterval(timer);
   }, []);
   return now;
 }
@@ -58,6 +58,12 @@ export function clockLabel(minutes: number): string {
   const minute = m % 60;
   const h12 = hour % 12 || 12;
   return `${h12}${minute ? `:${String(minute).padStart(2, '0')}` : ''}${hour < 12 ? 'am' : 'pm'}`;
+}
+
+/** When someone working these hours is on duty at `now`, the time their shift ends ("3pm"); otherwise null. */
+export function dutyUntil(text: string | undefined, now: number): string | null {
+  const shift = parseShift(text);
+  return shift && isOnDuty(text, now) ? clockLabel(shift.end) : null;
 }
 
 /** A bar on the schedule board: who works this stretch, where it sits on the day (0–1 from the board's start). */

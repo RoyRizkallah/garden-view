@@ -16,20 +16,20 @@ export default function PeopleHeader({ title, lede }: { title: string; lede: str
   const callPerson = MANAGER ?? CHAIRMAN;
   return (
     <PageHeader
-      kicker="Our People"
       title={title}
       lede={lede}
       actions={
         <>
-          <nav className="ft-view-switch" aria-label="Our People">
+          <nav className="fc-switch" aria-label="Our people">
             {PEOPLE_PAGES.map((page) => (
               <NavLink key={page.to} to={page.to} end>
                 {page.label}
               </NavLink>
             ))}
           </nav>
-          <a className="rs-btn rs-btn-primary" href={tel(callPerson.phone)}>
-            <IconPhone size={14} /> Call the manager
+          <a className="fc-pill" href={tel(callPerson.phone)}>
+            <IconPhone size={20} />
+            Call the manager
           </a>
         </>
       }

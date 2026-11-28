@@ -1,4 +1,4 @@
-import type { CSSProperties, Ref } from 'react';
+import type { CSSProperties } from 'react';
 import { clockLabel, isOnDuty, type Bar, type BoardSection } from './shifts';
 
 const DAY = 24 * 60;
@@ -42,36 +42,19 @@ function BarView({ bar, now }: { bar: Bar; now: number }) {
 
 /**
  * Who works when, across one day in Beirut time: a row per post or team, a bar per shift, and a
- * line at the time now. Bars on duty now are lit.
+ * line at the time now. Bars on duty now are lit. Shown where there is room for a day across the
+ * screen; a phone gets the same shifts as a list.
  */
-export default function ScheduleBoard({
-  sections,
-  startsAt,
-  now,
-  onDutyCount,
-  height,
-  boardRef,
-}: {
-  sections: BoardSection[];
-  startsAt: number;
-  now: number;
-  onDutyCount: number;
-  height?: number;
-  boardRef?: Ref<HTMLDivElement>;
-}) {
+export default function ScheduleBoard({ sections, startsAt, now }: { sections: BoardSection[]; startsAt: number; now: number }) {
   const ticks = Array.from({ length: DAY / TICK_EVERY + 1 }, (_, index) => startsAt + index * TICK_EVERY);
   const nowAt = ((now - startsAt + DAY) % DAY) / DAY;
 
   return (
-    <div className={`sc-board${height ? ' is-fitted' : ''}`} ref={boardRef} style={height ? { height } : undefined}>
+    <div className="sc-board">
       <header className="sc-head">
-        <div>
-          <p className="sc-kicker">Shifts</p>
-          <h2>Who is on, and when</h2>
-        </div>
         <p className="sc-now-chip">
           <span className="sc-dot" aria-hidden="true" />
-          {onDutyCount} on duty now · {clockLabel(now)} in Beirut
+          It is {clockLabel(now)} in Beirut
         </p>
       </header>
 

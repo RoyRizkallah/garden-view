@@ -138,7 +138,8 @@
 /* ---------- the building and its garden ---------- */
 
 .fc-facade,
-.fc-edge {
+.fc-edge,
+.fc-tree-crown {
   --f-wall: #eadfc8;
   --f-wall-back: #e1d5bb;
   --f-roof: #ddd0b6;
@@ -1043,29 +1044,6 @@
   .fc-menu-out {
     justify-items: start;
   }
-}
-
-/* ---------- pages still in their old dress, until each is rebuilt ---------- */
-
-/* Our People's switch between its two pages was drawn for the old green header */
-.fc .fc-pagehead-actions .ft-view-switch {
-  padding: 4px;
-  background: rgba(255, 253, 248, 0.94);
-  box-shadow: none;
-}
-
-.fc .fc-pagehead-actions .ft-view-switch a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 18px;
-  color: var(--fc-ink);
-  font-size: 16px;
-}
-
-.fc .fc-pagehead-actions .ft-view-switch a.active {
-  background: var(--fc-deep);
-  color: var(--fc-ivory);
 }
 
 /* ---------- forms: large fields with their labels above them ---------- */
@@ -2391,4 +2369,525 @@
 .fc-item .fc-item-reply {
   color: var(--fc-quiet);
   font-size: 15px;
+}
+
+/* ---------- Our people ---------- */
+
+/* in a page's sky: a switch between two pages, and a pill that calls someone */
+.fc-switch {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.94);
+}
+
+.fc-switch a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--fc-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fc-switch a.active {
+  background: var(--fc-deep);
+  color: var(--fc-ivory);
+}
+
+.fc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: rgba(255, 253, 248, 0.94);
+  color: var(--fc-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.fc .fc-h2.is-first {
+  margin-top: 6px;
+}
+
+/* a person: face or initials, name, what and when, and a Call button when there is a number */
+.fc-people {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* a person's Call button goes beside them or under them by the room this list has */
+  container-type: inline-size;
+}
+
+.fc-person {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 12px 14px;
+  border: 1px solid var(--fc-line);
+  border-radius: 18px;
+  background: var(--fc-card);
+}
+
+.fc-person-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #e1efe5;
+  color: #2f6b4a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fc-person-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fc-person-text {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  justify-items: start;
+  min-width: 0;
+}
+
+.fc-person-text strong {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.fc-person-text > span {
+  color: var(--fc-quiet);
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.fc-person-text .fc-person-number {
+  color: var(--fc-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-person-text .fc-tag {
+  margin-top: 4px;
+  color: #1f5a3a;
+}
+
+/* where the list is narrow (a phone, a slim column) the Call button takes the full width under the person */
+.fc-call {
+  display: inline-flex;
+  flex: 1 1 100%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--fc-deep);
+  color: var(--fc-ivory);
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.fc-person.is-lead .fc-person-face {
+  width: 72px;
+  height: 72px;
+}
+
+.fc-person.is-lead .fc-person-text strong {
+  font-size: 22px;
+  font-stretch: 112%;
+}
+
+@container (min-width: 400px) {
+  .fc-call {
+    flex: none;
+  }
+}
+
+/* the tree: on a phone, one list from the chairman down */
+.fc-tree {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.fc-tree-crown {
+  display: none;
+}
+
+.fc-tree-level.is-teams {
+  display: grid;
+  gap: 18px;
+  margin-top: 8px;
+}
+
+.fc .fc-team-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 10px;
+  color: var(--fc-ink);
+  font-size: 20px;
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fc-team-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #f6ecd4;
+  color: #7d5e22;
+}
+
+.fc-team-count {
+  color: var(--fc-quiet);
+  font-size: 15px;
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.fc-team-posts {
+  display: grid;
+  gap: 14px;
+}
+
+.fc .fc-team-post h3 {
+  margin: 0 0 8px;
+  color: #7d5e22;
+  font-size: 16px;
+  font-weight: 700;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+@media (min-width: 700px) {
+  .fc-people.is-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .fc-people.is-columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* the tree drawn: the crown of the olive behind the chairman, a trunk, and a branch to each level */
+  .fc-tree {
+    --tree-gap: 20px;
+    --tree-rise: 44px;
+    --tree-bark: #7a6850;
+    gap: var(--tree-rise);
+    margin-top: 0;
+    padding-top: 86px;
+  }
+
+  .fc-tree-crown {
+    position: absolute;
+    top: 0;
+    left: 50%;
+    display: block;
+    width: 620px;
+    height: 220px;
+    transform: translateX(-50%);
+  }
+
+  .fc-tree-level {
+    position: relative;
+  }
+
+  .fc-tree-level.is-top {
+    z-index: 1;
+  }
+
+  .fc-tree-level.is-top .fc-people {
+    width: min(100%, 460px);
+    margin: 0 auto;
+  }
+
+  .fc-tree-level.is-pair .fc-people {
+    position: relative;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--tree-gap);
+    width: min(100%, 900px);
+    margin: 0 auto;
+    padding-top: var(--tree-rise);
+  }
+
+  /* teams side by side; one with several posts takes two places and sets its posts in two columns */
+  .fc-tree-level.is-teams {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    align-items: start;
+    gap: var(--tree-gap);
+    margin-top: 0;
+    padding-top: var(--tree-rise);
+  }
+
+  /* the trunk: down from the level above, through this one, to the level below */
+  .fc-tree-level.is-pair::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--tree-rise) * -1);
+    bottom: calc(var(--tree-rise) * -1);
+    left: 50%;
+    width: 10px;
+    margin-left: -5px;
+    border-radius: 5px;
+    background: var(--tree-bark);
+  }
+
+  .fc-team.has-posts {
+    grid-column: span 2;
+  }
+
+  .fc-team.has-posts .fc-team-posts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px var(--tree-gap);
+  }
+
+  /* a branch across the top of a level: each place draws its own length of it, the first and
+     the last only from their middle, so it runs from the first place to the last whatever
+     their widths */
+  .fc-tree-level.is-pair .fc-person,
+  .fc-team {
+    position: relative;
+  }
+
+  .fc-tree-level.is-pair .fc-person::after,
+  .fc-team::after {
+    content: '';
+    position: absolute;
+    top: calc(var(--tree-rise) * -1);
+    right: calc(var(--tree-gap) / -2 - 1px);
+    left: calc(var(--tree-gap) / -2 - 1px);
+    height: 8px;
+    background: var(--tree-bark);
+  }
+
+  .fc-tree-level.is-pair .fc-person:first-child::after,
+  .fc-team:first-child::after {
+    left: calc(50% - 4px);
+    border-top-left-radius: 4px;
+  }
+
+  .fc-tree-level.is-pair .fc-person:last-child::after,
+  .fc-team:last-child::after {
+    right: calc(50% - 4px);
+    border-top-right-radius: 4px;
+  }
+
+  /* and a short drop from the branch to each place on it */
+
+  .fc-tree-level.is-pair .fc-person::before,
+  .fc-team::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--tree-rise) * -1);
+    left: 50%;
+    width: 8px;
+    height: var(--tree-rise);
+    margin-left: -4px;
+    border-radius: 0 0 4px 4px;
+    background: var(--tree-bark);
+  }
+
+  .fc-team {
+    padding: 16px;
+    border: 1px solid var(--fc-line);
+    border-radius: 22px;
+    background: #fbf7ee;
+  }
+
+  .fc .fc-team-name {
+    margin-top: 0;
+  }
+}
+
+/* ---------- the shifts of the day ---------- */
+
+.fc-day-board {
+  display: none;
+}
+
+.fc-day-list {
+  display: grid;
+  gap: 12px;
+}
+
+.fc .fc-shift-group h3 {
+  margin: 0 0 4px;
+  color: var(--fc-ink);
+  font-size: 20px;
+  font-weight: 700;
+  font-stretch: 112%;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fc-shift-post h4 {
+  margin: 14px 0 0;
+  color: #7d5e22;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.fc-shift-post ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-shift-post li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--fc-line);
+}
+
+.fc-shift-post li:last-child {
+  border-bottom: 0;
+}
+
+.fc-shift-names {
+  flex: 1 1 auto;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fc-shift-hours {
+  color: var(--fc-quiet);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-shift-post .fc-hint {
+  padding: 8px 0 0;
+}
+
+@media (min-width: 900px) {
+  /* with room for a day across the screen, the board takes the place of the list */
+  .fc-day-board {
+    display: block;
+  }
+
+  .fc-day-list {
+    display: none;
+  }
+}
+
+/* the board in this look: the same bars, at a size that can be read */
+.fc .sc-board {
+  --label-w: 150px;
+  gap: 12px;
+  padding: 20px 22px;
+  border-color: var(--fc-line);
+  border-radius: 22px;
+  background: var(--fc-card);
+  box-shadow: none;
+}
+
+.fc .sc-head {
+  justify-content: flex-end;
+}
+
+.fc .sc-now-chip {
+  padding: 10px 16px 10px 14px;
+  font-size: 16px;
+}
+
+.fc .sc-axis {
+  height: 28px;
+}
+
+.fc .sc-axis .sc-track span {
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+.fc .sc-section-title {
+  margin: 14px 0 4px;
+  color: #7d5e22;
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fc .sc-row {
+  min-height: 54px;
+}
+
+.fc .sc-row .sc-label {
+  font-size: 16px;
+}
+
+.fc .sc-lane {
+  min-height: 40px;
+}
+
+.fc .sc-bar {
+  max-height: 44px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+
+.fc .sc-bar .sc-hours {
+  font-size: 15px;
+}
+
+.fc .sc-note {
+  font-size: 15px;
+  font-style: normal;
+}
+
+.fc .sc-now-line {
+  top: 28px;
+}
+
+.fc .sc-now-line b {
+  top: -28px;
+  padding: 2px 9px;
+  font-size: 15px;
+}
+
+/* a bar too short for its hours shows the name alone; shorter still, the first name */
+@container (max-width: 240px) {
+  .fc .sc-bar .sc-hours {
+    display: none;
+  }
+}
+
+@container (max-width: 150px) {
+  .fc .sc-bar .sc-rest {
+    display: none;
+  }
 }

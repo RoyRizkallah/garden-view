@@ -1,5 +1,5 @@
 import { PEOPLE, TEAM_GROUPS, type TeamMember } from './people';
-import { boardStart, isOnDuty, layoutRow, type BoardSection } from './shifts';
+import { boardStart, dutyUntil, isOnDuty, layoutRow, type BoardSection } from './shifts';
 
 /** a person on the tree with a phone, and office hours for the officers */
 export type PersonLike = { name: string; role: string; phone: string; photo?: string; hours?: string };
@@ -40,6 +40,25 @@ export const BOARD_SECTIONS: BoardSection[] = [
     ),
   })),
 ];
+
+/** someone working now: who, where, until when, and how to reach them when the directory has a number */
+export type OnDuty = { name: string; where: string; until: string; phone?: string; photo?: string };
+
+/** everyone working at `now` (minutes since midnight, Beirut), the office first, then each team in its order */
+export function onDutyNow(now: number): OnDuty[] {
+  const office = officeHours.flatMap((person): OnDuty[] => {
+    const until = dutyUntil(person.hours, now);
+    return until ? [{ name: person.name, where: person.role, until, phone: person.phone, photo: person.photo }] : [];
+  });
+  const teams = TEAM_GROUPS.flatMap((group) =>
+    group.members.flatMap((member): OnDuty[] => {
+      const until = dutyUntil(member.shift, now);
+      if (!until || !member.name) return [];
+      return [{ name: member.name, where: member.post ? `${group.role}, ${member.post}` : group.role, until, phone: member.phone, photo: member.photo }];
+    }),
+  );
+  return [...office, ...teams];
+}
 
 /** how many people are working at `now` (minutes since midnight, Beirut) */
 export const onDutyCount = (now: number) =>
