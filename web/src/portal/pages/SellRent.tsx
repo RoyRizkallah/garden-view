@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import Photo from '../../components/Photo';
 import ListingPanel from './ListingPanel';
 import { api, type MyResidence } from '../api';
-import { useAuth } from '../AuthContext';
-import { IconTag } from '../../components/Icons';
+import PageHeader from '../PageHeader';
 
-const HERO_SIZES = '(max-width: 1080px) calc(100vw - 40px), calc(100vw - 384px)';
-
+/**
+ * Sell or rent: offer the home on the building's public For Sale & Rent page, with the owner's
+ * own photos and the home's 3D plan. One listing at a time; management reviews it first.
+ */
 export default function SellRent() {
-  const { account } = useAuth();
   const [data, setData] = useState<MyResidence | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -22,49 +21,31 @@ export default function SellRent() {
   useEffect(load, []);
 
   const unit = data?.unit;
-  const block = unit?.block ?? account?.unit?.block ?? 'A';
 
   return (
     <div className="rs-page">
-      <section className="rs-hero rs-hero-short">
-        <Photo
-          src={`/images/shoot/block-${block.toLowerCase()}-2.jpg`}
-          alt=""
-          sizes={HERO_SIZES}
-          priority
-        />
-        <div className="rs-hero-scrim" />
-        <div className="rs-hero-content">
-          <p className="rs-hero-date">
-            <IconTag size={14} /> Your home
-          </p>
-          <h1>Sell or rent.</h1>
-          <p className="rs-hero-sub">
-            {unit ? `Residence ${unit.number}` : 'Garden View'} · Listed on the building website with your
-            photos and its 3D plan. Your name is never shown.
-          </p>
-        </div>
-      </section>
+      <PageHeader title="Sell or rent" lede="Offer your home on the building’s website, with your photos and its 3D plan." />
 
       {error && (
-        <div className="rs-note" style={{ marginTop: 16 }}>
-          <IconTag size={15} />
-          <span>{error}</span>
-        </div>
+        <p className="fc-alert" role="alert">
+          {error}
+        </p>
       )}
 
-      <div className="rs-listing-layout">
-        {data && <ListingPanel unitCode={unit?.number ?? ''} listings={data.listingRequests} onChange={load} />}
+      {!data && !error && <p className="fc-note">Reading your home…</p>}
 
-        <aside className="rs-panel rs-help rs-listing-aside">
-          <h2>Good to know</h2>
-          <ul className="rs-help-list">
-            <li>Your name, phone and email never appear on the public listing.</li>
-            <li>Photos are resized automatically — no editing needed.</li>
-            <li>Management reviews every listing before it goes live.</li>
-            <li>You can take it down at any time, before or after it is live.</li>
+      <div className="fc-split">
+        <section className="fc-card" aria-labelledby="know-title">
+          <h2 id="know-title">Good to know</h2>
+          <ul className="fc-points">
+            <li>Your name, phone number and email never appear on the listing.</li>
+            <li>Building management reviews every listing before it goes on the website.</li>
+            <li>Viewings, questions and offers go to the building’s broker, not to you.</li>
+            <li>You can take your listing down at any time.</li>
           </ul>
-        </aside>
+        </section>
+
+        <div className="fc-split-main">{data && <ListingPanel unitCode={unit?.number ?? ''} listings={data.listingRequests} onChange={load} />}</div>
       </div>
     </div>
   );

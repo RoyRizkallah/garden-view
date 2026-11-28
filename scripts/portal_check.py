@@ -91,8 +91,8 @@ AUDIT = r"""
   const root = document.documentElement;
   return {
     overflow: Math.max(root.scrollWidth, document.body.scrollWidth) - root.clientWidth,
-    texts: texts.slice(0, 8),
-    controls: controls.slice(0, 8),
+    texts: texts.slice(0, 40),
+    controls: controls.slice(0, 40),
     wordless,
     inline,
   };
@@ -139,6 +139,8 @@ def report(title: str, found: dict, errors: list[str]) -> bool:
 
 
 def main() -> int:
+    # page text may hold characters the console's own encoding lacks (a Windows terminal, a redirected file)
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("base")
     parser.add_argument("email")

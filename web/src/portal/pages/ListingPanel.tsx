@@ -2,7 +2,8 @@ import { useRef, useState, type DragEvent, type FormEvent } from 'react';
 import { api, ApiError, mediaUrl, type Furnished, type ListingRequest, type ListingStatus, type ListingType } from '../api';
 import { preparePhoto, PhotoPrepError, ACCEPTED_TYPES, type PreparedPhoto } from '../preparePhoto';
 import { priceLabel, availabilityLabel, FURNISHED_LABEL } from '../../data/listings';
-import { IconTag, IconHome, IconCheck, IconSofa, IconLamp, IconBox, IconImage, IconClose, IconArrowRight } from '../../components/Icons';
+import { StatusTag } from '../facade/ui';
+import { IconCheck, IconImage } from '../../components/Icons';
 
 // Selling or renting out your home, from the resident's side: one listing at a time per home,
 // with the owner's own photos. It goes live on the public For Sale & Rent page when building
@@ -11,10 +12,10 @@ import { IconTag, IconHome, IconCheck, IconSofa, IconLamp, IconBox, IconImage, I
 const MAX_PHOTOS = 12;
 const OPEN: ListingStatus[] = ['PENDING', 'REVIEWING', 'APPROVED'];
 
-const FURNISHED_OPTIONS: { value: Furnished; label: string; icon: typeof IconSofa }[] = [
-  { value: 'FURNISHED', label: 'Furnished', icon: IconSofa },
-  { value: 'SEMI_FURNISHED', label: 'Semi-furnished', icon: IconLamp },
-  { value: 'UNFURNISHED', label: 'Unfurnished', icon: IconBox },
+const FURNISHED_OPTIONS: { value: Furnished; label: string }[] = [
+  { value: 'FURNISHED', label: 'Furnished' },
+  { value: 'SEMI_FURNISHED', label: 'Partly furnished' },
+  { value: 'UNFURNISHED', label: 'Unfurnished' },
 ];
 const LEASE_DURATIONS = ['6 months', '1 year', '2 years', 'Flexible'];
 
@@ -33,24 +34,29 @@ export default function ListingPanel({ unitCode, listings, onChange }: Props) {
   const open = listings.find((l) => OPEN.includes(l.status));
   const past = listings.filter((l) => !OPEN.includes(l.status));
   return (
-    <div className="lm">
+    <div className="fc-listing">
       {open ? <ListingStatusCard listing={open} onChange={onChange} /> : <ListingForm unitCode={unitCode} onSubmitted={onChange} />}
       {past.length > 0 && (
-        <div className="lm-history">
-          <h3>Earlier listings</h3>
-          <ul>
+        <section aria-labelledby="earlier-title">
+          <h2 id="earlier-title" className="fc-h2">
+            Earlier listings
+          </h2>
+          <ul className="fc-items">
             {past.map((l) => (
-              <li key={l.id}>
-                <span>
-                  {l.type === 'SALE' ? 'For sale' : 'For rent'} · {priceLabel(l)}
-                </span>
-                <span className="lm-history-meta">
-                  {CLOSED_LABEL[l.status]} · {new Date(l.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
-                </span>
+              <li key={l.id} className="fc-item">
+                <div className="fc-item-head">
+                  <h3>
+                    {l.type === 'SALE' ? 'For sale' : 'For rent'}, {priceLabel(l)}
+                  </h3>
+                  <StatusTag tone="none" label={CLOSED_LABEL[l.status] ?? 'Closed'} />
+                </div>
+                <p className="fc-item-when">
+                  {new Date(l.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                </p>
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
     </div>
   );
@@ -63,8 +69,10 @@ function ListingStatusCard({ listing: l, onChange }: { listing: ListingRequest; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const live = l.status === 'APPROVED';
-  const step = l.status === 'PENDING' ? 0 : l.status === 'REVIEWING' ? 1 : 2;
-  const steps = ['Submitted', 'Under review', 'Live on the website'];
+  const steps = ['Sent to building management', 'Under review', 'Live on the website'];
+  // sending is done as soon as the listing exists; it is under review only once management opens it
+  const done = live ? steps.length : 1;
+  const current = l.status === 'REVIEWING' ? 1 : -1;
 
   async function withdraw() {
     setBusy(true);
@@ -80,34 +88,44 @@ function ListingStatusCard({ listing: l, onChange }: { listing: ListingRequest; 
 
   const available = availabilityLabel(l.availableFrom);
   return (
-    <div className={`lm-card${live ? ' is-live' : ''}`}>
-      <ol className="lm-steps" aria-label="Listing progress">
-        {steps.map((s, i) => (
-          <li key={s} className={i < step ? 'is-done' : i === step ? 'is-current' : ''} aria-current={i === step ? 'step' : undefined}>
-            <span className="lm-step-dot">{i < step || (live && i === step) ? <IconCheck size={12} /> : i + 1}</span>
-            {s}
-          </li>
-        ))}
-      </ol>
-
-      <p className="lm-status-line">
+    <section className="fc-card" aria-labelledby="listing-title">
+      <h2 id="listing-title">{live ? 'Your listing is on the website' : 'Your listing is with building management'}</h2>
+      <p>
         {live
-          ? 'Your listing is live on the public For Sale & Rent page.'
-          : 'Building management will review your listing before it goes on the website. You will see it change here.'}
+          ? 'It is live on the public For Sale & Rent page.'
+          : 'Building management reviews it before it goes on the website. You will see it change here.'}
       </p>
 
+      <ol className="fc-steps" aria-label="Where your listing stands">
+        {steps.map((name, index) => {
+          const isDone = index < done;
+          const isCurrent = index === current;
+          return (
+            <li key={name} className={isDone ? 'is-done' : isCurrent ? 'is-current' : undefined} aria-current={isCurrent ? 'step' : undefined}>
+              <span className="fc-step-mark" aria-hidden="true">
+                {isDone ? <IconCheck size={16} /> : index + 1}
+              </span>
+              <span className="fc-step-text">
+                <strong>{name}</strong>
+                <span>{isDone ? 'Done' : isCurrent ? 'Now' : index === done ? 'Next' : 'Not yet'}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+
       {l.photos.length > 0 && (
-        <div className="lm-photos-strip">
-          {l.photos.map((p, i) => (
-            <figure key={p.id}>
-              <img src={mediaUrl(p.url)} alt={`Listing photo ${i + 1}`} loading="lazy" />
-              {i === 0 && <span className="lm-cover">Cover</span>}
-            </figure>
+        <ul className="fc-photo-grid" aria-label="The photos on your listing">
+          {l.photos.map((photo, index) => (
+            <li key={photo.id}>
+              <img src={mediaUrl(photo.url)} alt={`Listing photo ${index + 1}`} loading="lazy" />
+              {index === 0 && <span className="fc-shot-tag">Cover</span>}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
-      <dl className="lm-terms">
+      <dl className="fc-facts">
         <div>
           <dt>Listing</dt>
           <dd>{l.type === 'SALE' ? 'For sale' : 'For rent'}</dd>
@@ -118,7 +136,7 @@ function ListingStatusCard({ listing: l, onChange }: { listing: ListingRequest; 
         </div>
         {available && (
           <div>
-            <dt>Availability</dt>
+            <dt>Available</dt>
             <dd>{available.replace('Available ', '')}</dd>
           </div>
         )}
@@ -135,43 +153,49 @@ function ListingStatusCard({ listing: l, onChange }: { listing: ListingRequest; 
           </div>
         )}
       </dl>
+
       {l.description && (
-        <div className="lm-text">
-          <p className="lm-text-label">Description on the website</p>
+        <div className="fc-listing-text">
+          <h3>Description on the website</h3>
           <p>{l.description}</p>
         </div>
       )}
       {l.notes && (
-        <div className="lm-text">
-          <p className="lm-text-label">Your note to building management (private)</p>
+        <div className="fc-listing-text">
+          <h3>Your note to building management (private)</h3>
           <p>{l.notes}</p>
         </div>
       )}
 
-      {error && <div className="note-card">{error}</div>}
-      <div className="lm-actions">
+      {error && (
+        <p className="fc-alert" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="fc-listing-actions">
         {live && (
-          <a className="btn btn-primary btn-sm" href={`/listings?listing=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
-            View on the website <IconArrowRight size={13} />
+          <a className="fc-btn" href={`/listings?listing=${encodeURIComponent(l.id)}`} target="_blank" rel="noreferrer">
+            See it on the website
           </a>
         )}
         {confirming ? (
-          <div className="lm-confirm" role="alert">
-            <span>{live ? 'Take this listing off the website now?' : 'Withdraw this listing request?'}</span>
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setConfirming(false)} disabled={busy}>
-              Keep it
+          <div className="fc-listing-confirm" role="alert">
+            <p>{live ? 'Take this listing off the website now?' : 'Withdraw this listing?'}</p>
+            <button type="button" className="fc-btn" onClick={withdraw} disabled={busy}>
+              {busy ? 'Taking it down…' : live ? 'Yes, take it down' : 'Yes, withdraw it'}
             </button>
-            <button type="button" className="btn btn-danger btn-sm" onClick={withdraw} disabled={busy}>
-              {busy ? 'Taking down…' : live ? 'Take it down' : 'Withdraw'}
+            <button type="button" className="fc-btn is-plain" onClick={() => setConfirming(false)} disabled={busy}>
+              No, keep it
             </button>
           </div>
         ) : (
-          <button type="button" className="lm-link" onClick={() => setConfirming(true)}>
-            {live ? 'Take down listing (sold, let, or changed your mind)' : 'Withdraw request'}
+          <button type="button" className="fc-btn is-plain" onClick={() => setConfirming(true)}>
+            {live ? 'Take down my listing' : 'Withdraw my listing'}
           </button>
         )}
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -239,7 +263,7 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
       });
       onSubmitted();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not submit your listing. Please try again.');
+      setError(err instanceof ApiError ? err.message : 'Could not send your listing. Please try again.');
       setSubmitting(false);
     }
   }
@@ -247,42 +271,27 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
   const totalMb = photos.reduce((n, p) => n + p.bytes, 0) / 1024 / 1024;
 
   return (
-    <div className="portal-request-panel lm-form-panel">
-      <ol className="lm-how">
-        <li>
-          <strong>Add photos and your terms</strong>
-          <span>Photos of your own home, the price and when it is available.</span>
-        </li>
-        <li>
-          <strong>Building management reviews it</strong>
-          <span>You can follow its progress here.</span>
-        </li>
-        <li>
-          <strong>It goes live on the website</strong>
-          <span>On the public For Sale &amp; Rent page, with your home’s 3D floor plan. Your name and contact details are never shown.</span>
-        </li>
-        <li>
-          <strong>The broker receives it</strong>
-          <span>Viewings, questions and offers go to the building’s broker — not to you.</span>
-        </li>
-      </ol>
+    <section className="fc-card" aria-labelledby="new-listing-title">
+      <h2 id="new-listing-title">List your home</h2>
+      <p>Add your photos and your terms. Building management reviews the listing, then it goes on the website.</p>
 
-      <div className="portal-type-toggle">
-        <button type="button" className={type === 'SALE' ? 'is-active' : ''} onClick={() => setType('SALE')}>
-          <IconTag size={16} /> For Sale
-        </button>
-        <button type="button" className={type === 'RENT' ? 'is-active' : ''} onClick={() => setType('RENT')}>
-          <IconHome size={16} /> For Rent
-        </button>
-      </div>
+      <form className="fc-form" onSubmit={handleSubmit} noValidate>
+        <div className="fc-field">
+          <span id="type-label">Do you want to sell or to rent?</span>
+          <div className="fc-choice fc-choice-two" role="group" aria-labelledby="type-label">
+            <button type="button" className={type === 'SALE' ? 'is-on' : undefined} aria-pressed={type === 'SALE'} onClick={() => setType('SALE')}>
+              Sell
+            </button>
+            <button type="button" className={type === 'RENT' ? 'is-on' : undefined} aria-pressed={type === 'RENT'} onClick={() => setType('RENT')}>
+              Rent
+            </button>
+          </div>
+        </div>
 
-      <form className="portal-inline-form" onSubmit={handleSubmit} noValidate>
-        <div className="form-field">
-          <label>
-            Photos of your home <span className="lm-req">required</span>
-          </label>
+        <div className="fc-field">
+          <span id="photos-label">Photos of your home (at least one)</span>
           <div
-            className={`lm-drop${dragging ? ' is-dragging' : ''}`}
+            className={`fc-drop${dragging ? ' is-dragging' : ''}`}
             onDragOver={(e) => {
               e.preventDefault();
               setDragging(true);
@@ -291,37 +300,33 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
             onDrop={onDrop}
           >
             {photos.length > 0 && (
-              <ul className="lm-thumbs">
+              <ul className="fc-photo-grid">
                 {photos.map((p, i) => (
                   <li key={p.key}>
                     <img src={p.dataUrl} alt={`Photo ${i + 1}`} />
-                    {i === 0 ? (
-                      <span className="lm-cover">Cover</span>
-                    ) : (
-                      <button type="button" className="lm-make-cover" onClick={() => makeCover(p.key)}>
-                        Make cover
+                    {i === 0 && <span className="fc-shot-tag">Cover</span>}
+                    <div className="fc-photo-actions">
+                      {i > 0 && (
+                        <button type="button" onClick={() => makeCover(p.key)} aria-label={`Make photo ${i + 1} the cover`}>
+                          Make cover
+                        </button>
+                      )}
+                      <button type="button" onClick={() => remove(p.key)} aria-label={`Remove photo ${i + 1}`}>
+                        Remove
                       </button>
-                    )}
-                    <button type="button" className="lm-remove" onClick={() => remove(p.key)} aria-label={`Remove photo ${i + 1}`}>
-                      <IconClose size={14} />
-                    </button>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
             {photos.length < MAX_PHOTOS && (
-              <button type="button" className="lm-drop-cta" onClick={() => input.current?.click()} disabled={!!preparing}>
-                <IconImage size={20} />
-                <span>
-                  {preparing
-                    ? `Preparing ${preparing.done + 1 > preparing.total ? preparing.total : preparing.done + 1} of ${preparing.total}…`
-                    : photos.length
-                      ? 'Add more photos'
-                      : 'Drag photos here, or choose from your device'}
-                </span>
-                <small>
-                  {photos.length}/{MAX_PHOTOS} · living rooms, bedrooms, kitchen, balcony and view work best
-                </small>
+              <button type="button" className="fc-btn is-plain" aria-describedby="photos-label" onClick={() => input.current?.click()} disabled={!!preparing}>
+                <IconImage size={22} />
+                {preparing
+                  ? `Preparing photo ${Math.min(preparing.done + 1, preparing.total)} of ${preparing.total}…`
+                  : photos.length
+                    ? 'Add more photos'
+                    : 'Choose photos'}
               </button>
             )}
             <input
@@ -336,89 +341,84 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
               }}
             />
           </div>
-          {photos.length > 0 && (
-            <p className="lm-hint">
-              The first photo is the cover. Photos are resized before upload ({totalMb.toFixed(1)} MB in total) and their
-              location data is removed.
-            </p>
-          )}
-          {photoErrors.map((m) => (
-            <p key={m} className="lm-error">
-              {m}
+          <span className="fc-hint">
+            {photos.length === 0
+              ? `Up to ${MAX_PHOTOS}. The living room, bedrooms, kitchen, balcony and view work best.`
+              : `${photos.length} of ${MAX_PHOTOS} added. The first photo is the cover. Photos are made smaller before they are sent (${totalMb.toFixed(1)} MB in all) and where they were taken is removed.`}
+          </span>
+          {photoErrors.map((message) => (
+            <p key={message} className="fc-alert" role="alert">
+              {message}
             </p>
           ))}
         </div>
 
-        <div className="form-row">
-          <div className="form-field">
-            <label htmlFor="askingPrice">{type === 'SALE' ? 'Asking price (US$)' : 'Monthly rent (US$)'}</label>
-            <div className="portal-input-prefixed">
-              <span>$</span>
-              <input id="askingPrice" name="askingPrice" type="number" min={0} step={type === 'SALE' ? 1000 : 50} placeholder="Leave empty for “price on request”" />
-            </div>
-          </div>
-          <div className="form-field">
-            <label htmlFor="availableFrom">Available from</label>
-            <input id="availableFrom" name="availableFrom" type="date" />
-          </div>
-        </div>
+        <label className="fc-field">
+          <span>{type === 'SALE' ? 'Asking price, in US dollars' : 'Monthly rent, in US dollars'}</span>
+          <input name="askingPrice" type="number" inputMode="numeric" min={0} step={type === 'SALE' ? 1000 : 50} />
+          <span className="fc-hint">Leave it empty to show “price on request”.</span>
+        </label>
+
+        <label className="fc-field">
+          <span>Available from</span>
+          <input name="availableFrom" type="date" />
+        </label>
 
         {type === 'RENT' && (
-          <div className="form-field">
-            <label htmlFor="leaseDuration">Lease duration</label>
-            <select id="leaseDuration" name="leaseDuration" defaultValue="">
-              <option value="">Not specified</option>
-              {LEASE_DURATIONS.map((d) => (
-                <option key={d} value={d}>
-                  {d}
+          <label className="fc-field">
+            <span>Length of the lease</span>
+            <select name="leaseDuration" defaultValue="">
+              <option value="">Not decided</option>
+              {LEASE_DURATIONS.map((duration) => (
+                <option key={duration} value={duration}>
+                  {duration}
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         )}
 
-        <div className="form-field">
-          <label>Furnishing</label>
-          <div className="portal-furnished-toggle">
-            {FURNISHED_OPTIONS.map((opt) => (
+        <div className="fc-field">
+          <span id="furnished-label">Is it furnished? (You can leave this out.)</span>
+          <div className="fc-choice" role="group" aria-labelledby="furnished-label">
+            {FURNISHED_OPTIONS.map((option) => (
               <button
-                key={opt.value}
+                key={option.value}
                 type="button"
-                className={furnished === opt.value ? 'is-active' : ''}
-                onClick={() => setFurnished(furnished === opt.value ? null : opt.value)}
+                className={furnished === option.value ? 'is-on' : undefined}
+                aria-pressed={furnished === option.value}
+                onClick={() => setFurnished(furnished === option.value ? null : option.value)}
               >
-                <opt.icon size={16} />
-                {opt.label}
+                {option.label}
               </button>
             ))}
           </div>
         </div>
 
-        <div className="form-field">
-          <div className="lm-label-row">
-            <label htmlFor="description">Description for the website</label>
-            <span className="lm-count">{descLength} / 1200</span>
-          </div>
-          <textarea
-            id="description"
-            name="description"
-            rows={4}
-            maxLength={1200}
-            placeholder={`What makes ${unitCode} special: the layout, the light, recent renovations, the view…`}
-            onChange={(e) => setDescLength(e.target.value.length)}
-          />
-        </div>
+        <label className="fc-field">
+          <span>Description for the website</span>
+          <textarea name="description" rows={4} maxLength={1200} onChange={(e) => setDescLength(e.target.value.length)} />
+          <span className="fc-hint">
+            What makes {unitCode || 'your home'} special: the layout, the light, recent renovations, the view. {descLength} of 1,200 letters used.
+          </span>
+        </label>
 
-        <div className="form-field">
-          <label htmlFor="notes">Private note to building management</label>
-          <textarea id="notes" name="notes" rows={2} maxLength={2000} placeholder="Best times to arrange viewings, anything we should know… (not shown on the website)" />
-        </div>
+        <label className="fc-field">
+          <span>Private note to building management</span>
+          <textarea name="notes" rows={3} maxLength={2000} />
+          <span className="fc-hint">Best times for viewings, anything they should know. It is not shown on the website.</span>
+        </label>
 
-        {error && <div className="note-card">{error}</div>}
-        <button type="submit" className="btn btn-primary" disabled={submitting || !!preparing}>
-          {submitting ? `Uploading ${photos.length} photo${photos.length === 1 ? '' : 's'}…` : 'Submit for review'}
+        {error && (
+          <p className="fc-alert" role="alert">
+            {error}
+          </p>
+        )}
+
+        <button type="submit" className="fc-btn" disabled={submitting || !!preparing}>
+          {submitting ? `Sending ${photos.length} photo${photos.length === 1 ? '' : 's'}…` : 'Send for review'}
         </button>
       </form>
-    </div>
+    </section>
   );
 }

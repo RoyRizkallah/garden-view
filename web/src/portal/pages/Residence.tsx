@@ -1,17 +1,24 @@
 import { useEffect, useMemo, useState } from 'react';
-import Photo from '../../components/Photo';
 import ResidencePlan from '../../components/ResidencePlan';
 import { api, type MyResidence } from '../api';
 import { useAuth } from '../AuthContext';
-import { SHOOT_CHAPTERS } from '../../data/photoshoot';
+import { UNIT_KIND_LABEL } from '../../data/buildingExplorer';
 import { floorsLabel } from '../../data/listings';
+import { formatSqm, useUnitArea } from '../../data/planAreas';
 import { matchResidence } from '../../data/useUnitPlan';
-import { IconLayers, IconHome } from '../../components/Icons';
+import Facade from '../facade/Facade';
+import Sky from '../facade/Sky';
+import { useSky } from '../facade/useSky';
+import { BigRow } from '../facade/ui';
+import { IconTag } from '../../components/Icons';
 
-const HERO_SIZES = '(max-width: 1080px) calc(100vw - 40px), calc(100vw - 384px)';
-
+/**
+ * My residence: the resident's block at this hour with their home marked, the home's facts in
+ * large type (where it is, what kind, its measured areas), then its 3D plan as built.
+ */
 export default function Residence() {
   const { account } = useAuth();
+  const { phase } = useSky();
   const [data, setData] = useState<MyResidence | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -23,73 +30,93 @@ export default function Residence() {
   }, []);
 
   const unit = data?.unit;
-  const block = unit?.block ?? account?.unit?.block ?? 'A';
+  const block = unit?.block ?? account?.unit?.block ?? '';
   const number = unit?.number ?? account?.unit?.number ?? '';
   const residence = useMemo(() => matchResidence(block, number), [block, number]);
-  const matched = residence !== null;
-
-  const chapter = SHOOT_CHAPTERS.find((item) => item.id === `block-${block.toLowerCase()}`);
-  const heroPhoto =
-    chapter?.photos.find((photo) => photo.tag === 'Exterior')?.src ?? `/images/shoot/block-${block.toLowerCase()}-2.jpg`;
+  const area = useUnitArea(residence);
+  const home = residence ? { block: residence.block, stack: residence.stack, floors: residence.floors } : null;
 
   return (
-    <div className="rs-page">
-      <section className="rs-hero rs-hero-short">
-        <Photo src={heroPhoto} alt="" sizes={HERO_SIZES} priority />
-        <div className="rs-hero-scrim" />
-        <div className="rs-hero-content">
-          <p className="rs-hero-date">
-            <IconHome size={14} /> Your home
-          </p>
+    <div className="rs-page fc-residence">
+      <Sky phase={phase} className="fc-residence-sky">
+        <div className="fc-home-hello">
+          <p className="fc-home-date">Your home</p>
           <h1>Residence {residence?.apartment ?? number}</h1>
-          <p className="rs-hero-sub">
-            {residence ? `Block ${residence.block} · ${floorsLabel(residence.floors)}` : `Block ${block}`}
+        </div>
+        {/* the home's own block close up; a home the plan set does not list is shown the whole building */}
+        <div className="fc-home-picture">
+          <Facade phase={phase} home={home} focus={residence?.block ?? 'all'} label={residence ? `${residence.apartment}, your home` : undefined} />
+        </div>
+      </Sky>
+
+      <div className="fc-residence-sheet">
+        {error && (
+          <p className="fc-alert" role="alert">
+            {error}
           </p>
-        </div>
-      </section>
+        )}
 
-      {error && (
-        <div className="rs-note" style={{ marginTop: 16 }}>
-          <IconLayers size={15} />
-          <span>{error}</span>
-        </div>
-      )}
+        <section className="fc-card" aria-labelledby="facts-title">
+          <h2 id="facts-title">About your home</h2>
+          <dl className="fc-facts">
+            <div>
+              <dt>Block</dt>
+              <dd>{residence?.block ?? (block || 'Not known')}</dd>
+            </div>
+            {residence && (
+              <div>
+                <dt>{residence.floors.length > 1 ? 'Levels' : 'Level'}</dt>
+                <dd>{floorsLabel(residence.floors).replace(' & ', ' and ')}</dd>
+              </div>
+            )}
+            {residence && (
+              <div>
+                <dt>Kind of home</dt>
+                <dd>{UNIT_KIND_LABEL[residence.kind].split(' · ')[0]}</dd>
+              </div>
+            )}
+            {area?.complete && area.netSqm !== undefined && (
+              <div>
+                <dt>Inside</dt>
+                <dd>{formatSqm(area.netSqm)}</dd>
+              </div>
+            )}
+            {area?.complete && area.outdoorSqm ? (
+              <div>
+                <dt>Balconies and terraces</dt>
+                <dd>{formatSqm(area.outdoorSqm)}</dd>
+              </div>
+            ) : null}
+          </dl>
+        </section>
 
-      <div className="rs-summary">
-        <div className="rs-summary-item">
-          <span className="rs-summary-icon">
-            <IconLayers size={17} />
-          </span>
-          <div>
-            <p className="rs-summary-label">Floor plan</p>
-            <p className="rs-summary-text">
-              {matched
-                ? 'The as-built 3D plan of your residence, measured from the building drawings.'
-                : 'Your floor plan appears here once your residence is matched to the plan set.'}
-            </p>
-          </div>
-        </div>
+        <section aria-labelledby="plan-title">
+          <h2 id="plan-title" className="fc-h2">
+            Your floor plan
+          </h2>
+          <p className="fc-note">
+            {residence
+              ? 'The 3D plan of your home as built, measured from the building’s drawings.'
+              : 'Your floor plan appears here once your home is matched to the building’s drawings.'}
+          </p>
+
+          {unit && residence && <ResidencePlan unit={unit} />}
+
+          {unit?.floorPlanUrl &&
+            !residence &&
+            (unit.floorPlanUrl.toLowerCase().endsWith('.pdf') ? (
+              <a href={unit.floorPlanUrl} target="_blank" rel="noreferrer" className="fc-btn is-plain fc-residence-doc">
+                Open the plan (PDF)
+              </a>
+            ) : (
+              <a href={unit.floorPlanUrl} target="_blank" rel="noreferrer" className="fc-residence-doc">
+                <img src={unit.floorPlanUrl} alt={`Plan of residence ${number}`} />
+              </a>
+            ))}
+        </section>
+
+        <BigRow to="/portal/sell-rent" icon={IconTag} tone="gold" title="Sell or rent this home" note="Offer it on the building’s website" />
       </div>
-
-      {unit && matched && <ResidencePlan unit={unit} />}
-
-      {unit?.floorPlanUrl && !matched && (
-        <div style={{ marginTop: 20 }}>
-          {unit.floorPlanUrl.toLowerCase().endsWith('.pdf') ? (
-            <a href={unit.floorPlanUrl} target="_blank" rel="noreferrer" className="rs-btn rs-btn-outline">
-              <IconLayers size={16} /> Plan document (PDF)
-            </a>
-          ) : (
-            <a href={unit.floorPlanUrl} target="_blank" rel="noreferrer">
-              <img
-                src={unit.floorPlanUrl}
-                alt={`Plan document for Residence ${number}`}
-                style={{ width: '100%', borderRadius: 16 }}
-              />
-            </a>
-          )}
-        </div>
-      )}
     </div>
   );
 }

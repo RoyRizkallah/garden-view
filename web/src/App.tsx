@@ -48,6 +48,7 @@ const AdminInquiries = lazy(() => import('./portal/admin/Inquiries'));
 const AdminMeetings = lazy(() => import('./portal/admin/Meetings'));
 const AdminListings = lazy(() => import('./portal/admin/Listings'));
 const AdminPhotos = lazy(() => import('./portal/admin/Photos'));
+const AdminProfile = lazy(() => import('./portal/admin/Profile'));
 
 const fallback = <div style={{ minHeight: '100vh', background: 'var(--green-dark)' }} />;
 
@@ -111,7 +112,7 @@ function App() {
           <Route path="services" element={deferred(AdminServices)} />
           <Route path="inquiries" element={deferred(AdminInquiries)} />
           <Route path="meetings" element={deferred(AdminMeetings)} />
-          <Route path="profile" element={deferred(PortalProfile)} />
+          <Route path="profile" element={deferred(AdminProfile)} />
         </Route>
       </Route>
     </Routes>

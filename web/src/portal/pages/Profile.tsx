@@ -1,158 +1,124 @@
 import { useState, type FormEvent } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import { api, ApiError } from '../api';
 import { initials } from '../names';
 import PageHeader from '../PageHeader';
-import { IconCheck, IconUser, IconShield } from '../../components/Icons';
+import { PasswordField } from '../facade/ui';
+import { IconLogout } from '../../components/Icons';
 
+const MIN_LENGTH = 8;
+
+/**
+ * My details: what building management holds for the home (shown, not changed here), the form to
+ * change the password, and Sign out.
+ */
 export default function Profile() {
-  const { account } = useAuth();
+  const { account, logout } = useAuth();
+  const navigate = useNavigate();
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    setSubmitting(true);
     setError(null);
     setSuccess(false);
-
-    const form = new FormData(event.currentTarget);
-    const newPassword = form.get('newPassword') as string;
-    const confirmPassword = form.get('confirmPassword') as string;
-
-    if (newPassword !== confirmPassword) {
-      setError('New password and confirmation do not match.');
-      setSubmitting(false);
+    if (next !== again) {
+      setError('The two new passwords are not the same.');
       return;
     }
-
+    setSubmitting(true);
     try {
-      await api.patch('/auth/password', {
-        currentPassword: form.get('currentPassword'),
-        newPassword,
-      });
-      (event.target as HTMLFormElement).reset();
+      await api.patch('/auth/password', { currentPassword: current, newPassword: next });
+      setCurrent('');
+      setNext('');
+      setAgain('');
       setSuccess(true);
-      setTimeout(() => setSuccess(false), 5000);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not update your password.');
+      setError(err instanceof ApiError ? err.message : 'Could not change your password.');
     } finally {
       setSubmitting(false);
     }
   }
 
+  async function signOut() {
+    await logout();
+    navigate('/login', { replace: true });
+  }
+
   return (
     <div className="rs-page">
-      <PageHeader
-        kicker="Your account"
-        title="My account"
-        lede="The details building management holds for your residence, and your sign-in."
-      />
+      <PageHeader title="My details" lede="What building management holds for your home, and your password." />
 
-      <section className="rs-identity">
-        <span className="rs-identity-avatar">{initials(account?.name)}</span>
+      <div className="fc-split is-even">
         <div>
-          <h2>{account?.name}</h2>
-          <p>{account?.email}</p>
-          {account?.unit && (
-            <p>
-              Block {account.unit.block} · {account.unit.number}
-            </p>
-          )}
-        </div>
-      </section>
-
-      <div className="rs-grid rs-grid-2" style={{ marginTop: 18 }}>
-        <section className="rs-card" aria-labelledby="details">
-          <div className="rs-card-head">
-            <h2 id="details">Account details</h2>
-          </div>
-          <div className="rs-detail-list">
-            <div className="rs-detail-row">
-              <span>Email</span>
-              <strong>{account?.email}</strong>
-            </div>
-            <div className="rs-detail-row">
-              <span>Residence</span>
-              <strong>{account?.unit ? `${account.unit.block} · ${account.unit.number}` : '—'}</strong>
-            </div>
-            <div className="rs-detail-row">
-              <span>Account type</span>
-              <strong>Resident</strong>
-            </div>
-            <div className="rs-detail-row">
-              <span>Voting</span>
-              <strong>One vote per residence</strong>
-            </div>
-          </div>
-          <div className="rs-note" style={{ marginTop: 18 }}>
-            <IconUser size={15} />
-            <span>
-              To change your name, email or residence, contact building management — they keep the owner
-              directory this account is tied to.
+          <section className="fc-card fc-identity" aria-label="Your account">
+            <span className="fc-person-face" aria-hidden="true">
+              {initials(account?.name)}
             </span>
-          </div>
-        </section>
+            <div>
+              <h2>{account?.name}</h2>
+              <p>{account?.email}</p>
+            </div>
+          </section>
 
-        <section className="rs-card" aria-labelledby="password">
-          <div className="rs-card-head">
-            <h2 id="password">Password</h2>
-          </div>
-
-          <form className="rs-form" onSubmit={handleSubmit}>
-            <label className="rs-field">
-              <span>Current password</span>
-              <input name="currentPassword" type="password" autoComplete="current-password" required />
-            </label>
-
-            <label className="rs-field">
-              <span>New password</span>
-              <input
-                name="newPassword"
-                type="password"
-                minLength={8}
-                autoComplete="new-password"
-                required
-              />
-            </label>
-
-            <label className="rs-field">
-              <span>Confirm new password</span>
-              <input
-                name="confirmPassword"
-                type="password"
-                minLength={8}
-                autoComplete="new-password"
-                required
-              />
-            </label>
-
-            <p style={{ fontSize: 12, color: 'var(--r-faint)', display: 'flex', alignItems: 'center', gap: 5 }}>
-              <IconShield size={12} /> At least 8 characters.
+          <section className="fc-card" aria-labelledby="details-title">
+            <h2 id="details-title">Your details</h2>
+            <dl className="fc-detail-list">
+              <div>
+                <dt>Email</dt>
+                <dd>{account?.email}</dd>
+              </div>
+              <div>
+                <dt>Home</dt>
+                <dd>{account?.unit ? `Block ${account.unit.block}, ${account.unit.number}` : 'Not linked to a home'}</dd>
+              </div>
+              <div>
+                <dt>Voting</dt>
+                <dd>One vote for your home</dd>
+              </div>
+            </dl>
+            <p className="fc-hint">
+              To change your name, your email or your home, ask building management: they keep the owners’ list this
+              account belongs to.
             </p>
+          </section>
+
+          <button type="button" className="fc-btn is-plain" onClick={signOut}>
+            <IconLogout size={22} />
+            Sign out
+          </button>
+        </div>
+
+        <section className="fc-card fc-split-main" aria-labelledby="password-title">
+          <h2 id="password-title">Change my password</h2>
+
+          <form className="fc-form" onSubmit={handleSubmit}>
+            <PasswordField label="Your password now" value={current} onChange={setCurrent} autoComplete="current-password" />
+            <PasswordField label="New password" value={next} onChange={setNext} autoComplete="new-password" minLength={MIN_LENGTH} />
+            <PasswordField label="The new password again" value={again} onChange={setAgain} autoComplete="new-password" minLength={MIN_LENGTH} />
+
+            <p className="fc-hint">At least {MIN_LENGTH} characters. A short sentence you will remember works well.</p>
 
             {error && (
-              <div className="rs-note">
-                <IconShield size={15} />
-                <span>{error}</span>
-              </div>
+              <p className="fc-alert" role="alert">
+                {error}
+              </p>
             )}
 
-            {success ? (
-              <div
-                className="rs-note"
-                role="status"
-                style={{ borderColor: 'rgba(44, 99, 69, 0.35)', color: 'var(--r-ok-ink)' }}
-              >
-                <IconCheck size={15} />
-                <span>Password updated.</span>
-              </div>
-            ) : (
-              <button type="submit" className="rs-btn rs-btn-primary" disabled={submitting}>
-                {submitting ? 'Updating…' : 'Update password'}
-              </button>
+            {success && (
+              <p className="fc-alert is-good" role="status">
+                Your password is changed. Use the new one next time you sign in.
+              </p>
             )}
+
+            <button type="submit" className="fc-btn" disabled={submitting}>
+              {submitting ? 'Saving…' : 'Change my password'}
+            </button>
           </form>
         </section>
       </div>

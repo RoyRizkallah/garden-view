@@ -1340,7 +1340,9 @@
   display: none;
 }
 
-.fc-home-sheet {
+/* the sheet that rises over the foot of the picture (Home, My residence) */
+.fc-home-sheet,
+.fc-residence-sheet {
   position: relative;
   z-index: 1;
   margin-top: -28px;
@@ -3122,4 +3124,302 @@
   .fc-vote-confirm {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+/* ---------- My residence, sell or rent, my details ---------- */
+
+/* My residence opens like Home: the sky, then the home's block the full width of the screen */
+.fc .rs-page.fc-residence {
+  padding: 0;
+}
+
+.fc-residence-sky {
+  display: flex;
+  flex-direction: column;
+}
+
+.fc .fc-residence-sky h1 {
+  margin: 2px 0 0;
+  color: inherit;
+  font-size: 26px;
+  font-weight: 600;
+  font-stretch: 125%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.fc-residence-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.fc-residence-sheet .fc-alert {
+  margin: 0;
+}
+
+.fc-residence-sheet > section > .fc-h2 {
+  margin-top: 8px;
+}
+
+.fc-residence-sheet > section > .fc-note {
+  margin-bottom: 12px;
+}
+
+.fc-residence-doc {
+  display: block;
+  margin-top: 12px;
+}
+
+.fc-residence-doc img {
+  width: 100%;
+  border-radius: 16px;
+}
+
+.fc-card .fc-facts {
+  margin-top: 12px;
+}
+
+.fc-card .fc-facts dd {
+  font-size: 18px;
+}
+
+@media (min-width: 900px) {
+  .fc-residence-sky .fc-home-hello {
+    padding: 20px var(--fc-gutter) 0;
+  }
+
+  .fc .fc-residence-sky h1 {
+    font-size: 40px;
+  }
+
+  .fc-residence-sheet {
+    padding: 28px var(--fc-gutter) 0;
+  }
+
+  .fc-residence-sheet .fc-facts {
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  }
+}
+
+/* the 3D plan is shared with the public listing pages; here its small print is raised to the portal's sizes */
+.fc .portal-plan-kicker,
+.fc .portal-plan-sub,
+.fc .portal-plan-note,
+.fc .portal-plan-hint,
+.fc .portal-plan-caption,
+.fc .portal-plan-label,
+.fc .portal-plan-quiet,
+.fc .portal-plan-empty-line,
+.fc .portal-plan-level,
+.fc .portal-plan-chips,
+.fc .portal-plan-chips *,
+.fc .portal-plan-parking,
+.fc .portal-plan-parking *,
+.fc .portal-plan-links a,
+.fc .portal-plan-ctl {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fc .portal-plan-level,
+.fc .portal-plan-ctl,
+.fc .portal-plan-links a,
+.fc .portal-plan .btn {
+  min-height: 48px;
+}
+
+/* a short list of plain points */
+.fc-points {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 0;
+  padding-left: 22px;
+  color: var(--fc-ink);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+/* who is signed in */
+.fc-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.fc-identity .fc-person-face {
+  width: 60px;
+  height: 60px;
+  background: var(--fc-deep);
+  color: var(--fc-ivory);
+  font-size: 20px;
+}
+
+.fc .fc-identity h2 {
+  margin: 0;
+}
+
+.fc-identity p {
+  overflow-wrap: anywhere;
+}
+
+.fc-detail-list {
+  margin: 4px 0 14px;
+}
+
+.fc-detail-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--fc-line);
+}
+
+.fc-detail-list dt {
+  color: var(--fc-quiet);
+  font-size: 16px;
+}
+
+.fc-detail-list dd {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.fc-split.is-even > div:first-child > .fc-btn {
+  width: 100%;
+}
+
+/* a listing: its photos, its terms, what can be done with it */
+.fc-listing {
+  display: grid;
+  gap: 4px;
+}
+
+.fc-card > .fc-steps {
+  margin-top: 16px;
+}
+
+.fc-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-photo-grid li {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--fc-line);
+  border-radius: 14px;
+  background: #e4dccb;
+}
+
+.fc-photo-grid img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+
+.fc-photo-actions {
+  display: grid;
+  background: var(--fc-card);
+}
+
+.fc-photo-actions button {
+  min-height: 48px;
+  border: 0;
+  border-top: 1px solid var(--fc-line);
+  background: transparent;
+  color: var(--fc-deep);
+  font: 600 16px/1 var(--fc-font);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.fc-drop {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 2px dashed #cdc3ab;
+  border-radius: 16px;
+}
+
+.fc-drop.is-dragging {
+  border-color: var(--fc-deep);
+  background: #f3ecdc;
+}
+
+.fc-drop .fc-photo-grid {
+  margin-top: 0;
+}
+
+.fc-listing-text {
+  margin-top: 16px;
+}
+
+.fc .fc-listing-text h3 {
+  margin: 0 0 4px;
+  color: var(--fc-quiet);
+  font-size: 15px;
+  font-weight: 400;
+  font-stretch: 100%;
+  letter-spacing: 0;
+}
+
+.fc .fc-card .fc-listing-text p {
+  color: var(--fc-ink);
+  white-space: pre-line;
+}
+
+.fc-listing-actions,
+.fc-listing-confirm {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.fc-listing-confirm {
+  margin-top: 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: #f6e6dc;
+}
+
+.fc .fc-card .fc-listing-confirm p {
+  color: #7c3518;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+@media (min-width: 620px) {
+  .fc-photo-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.fc .portal-plan-sheet,
+.fc .portal-plan-area,
+.fc .portal-plan-area *,
+.fc .portal-plan-chip {
+  font-size: 15px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.fc .portal-plan-chip {
+  min-height: 48px;
+}
+
+.fc .fc-points {
+  list-style: disc;
 }
