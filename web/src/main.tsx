@@ -9,6 +9,7 @@ import './styles/portal-light.css';
 import './styles/resident.css';
 import './styles/resident-site.css';
 import './styles/site.css';
+import './styles/facade.css';
 import App from './App.tsx';
 import { AuthProvider } from './portal/AuthContext.tsx';
 

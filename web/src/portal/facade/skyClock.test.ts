@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isDark, skyPhase, sunTimes } from './sky.ts';
+import { beirutMonth, isDark, skyPhase, sunTimes } from './skyClock.ts';
 
 const at = (hour: number, minute = 0) => hour * 60 + minute;
 
@@ -42,4 +42,14 @@ test('a month outside 1 to 12 is refused', () => {
 test('dusk and night are dark, dawn and day are not', () => {
   assert.ok(isDark('dusk') && isDark('night'));
   assert.ok(!isDark('day') && !isDark('dawn'));
+});
+
+test('the month is Beirut\'s, not the visitor\'s: New Year arrives two hours before UTC', () => {
+  assert.equal(beirutMonth(new Date('2026-12-31T21:30:00Z')), 12);
+  assert.equal(beirutMonth(new Date('2026-12-31T22:30:00Z')), 1);
+});
+
+test('in summer Beirut is three hours ahead: July starts at 21:00 UTC on 30 June', () => {
+  assert.equal(beirutMonth(new Date('2026-06-30T20:59:00Z')), 6);
+  assert.equal(beirutMonth(new Date('2026-06-30T21:00:00Z')), 7);
 });

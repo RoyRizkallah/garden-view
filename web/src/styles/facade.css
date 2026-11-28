@@ -1,0 +1,341 @@
+/* ==========================================================================
+   Facade: the resident portal's own look. The building and its garden under the sky of the
+   hour, and large plain controls anyone can use. Loaded last; every class here starts fc-,
+   and the page parts are scoped under .fc, so the public site and the admin portal are
+   untouched.
+   ========================================================================== */
+
+/* ---------- the sky ---------- */
+
+.fc-sky {
+  --fc-on-sky: #182920;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: var(--fc-on-sky);
+  background: linear-gradient(180deg, #86b3d1 0%, #b4d3e4 56%, #ece6d2 100%);
+}
+
+.fc-sky.is-dawn {
+  background: linear-gradient(180deg, #5d7ea8 0%, #c9a7a4 56%, #f3d7b0 100%);
+}
+
+.fc-sky.is-dusk {
+  --fc-on-sky: #fbf3e1;
+  background: linear-gradient(180deg, #131d38 0%, #26335a 30%, #6a5a80 58%, #c98e83 82%, #f0c79b 100%);
+}
+
+.fc-sky.is-night {
+  --fc-on-sky: #fbf3e1;
+  background: linear-gradient(180deg, #0e1630 0%, #1a2547 56%, #2c3760 100%);
+}
+
+/* the sun, the moon and the stars sit behind whatever is laid over the sky */
+.fc-sky-sun,
+.fc-sky-moon,
+.fc-sky-stars {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.fc-sky-sun {
+  top: 30px;
+  right: 30px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #fff6d2;
+  box-shadow:
+    0 0 0 14px rgba(255, 246, 210, 0.3),
+    0 0 70px 34px rgba(255, 240, 190, 0.5);
+}
+
+.fc-sky.is-dawn .fc-sky-sun {
+  background: #ffe9c4;
+  box-shadow:
+    0 0 0 14px rgba(255, 226, 180, 0.32),
+    0 0 80px 40px rgba(255, 214, 160, 0.5);
+}
+
+.fc-sky-moon {
+  top: 26px;
+  right: 30px;
+  width: 54px;
+  height: 54px;
+  fill: #f6edd2;
+  filter: drop-shadow(0 0 14px rgba(246, 237, 210, 0.45));
+}
+
+.fc-sky-stars {
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 24px 34px, rgba(255, 255, 255, 0.95) 0 1.3px, transparent 1.8px),
+    radial-gradient(circle at 96px 82px, rgba(255, 255, 255, 0.75) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 150px 22px, rgba(255, 255, 255, 0.85) 0 1.1px, transparent 1.6px),
+    radial-gradient(circle at 206px 118px, rgba(255, 255, 255, 0.65) 0 1px, transparent 1.5px),
+    radial-gradient(circle at 252px 58px, rgba(255, 255, 255, 0.9) 0 1.4px, transparent 1.9px),
+    radial-gradient(circle at 58px 138px, rgba(255, 255, 255, 0.6) 0 0.9px, transparent 1.4px),
+    radial-gradient(circle at 302px 150px, rgba(255, 255, 255, 0.7) 0 1px, transparent 1.5px);
+  background-size: 330px 190px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 34%, transparent 78%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 34%, transparent 78%);
+}
+
+@media (min-width: 900px) {
+  .fc-sky-sun,
+  .fc-sky-moon {
+    top: 44px;
+    right: 56px;
+    width: 68px;
+    height: 68px;
+  }
+}
+
+/* ---------- the building and its garden ---------- */
+
+.fc-facade {
+  --f-wall: #eadfc8;
+  --f-wall-back: #e1d5bb;
+  --f-roof: #ddd0b6;
+  --f-cornice: #cfc0a2;
+  --f-shade: rgba(96, 74, 38, 0.12);
+  --f-glass: #7fa6bb;
+  --f-glass-top: #a9c8d6;
+  --f-rail: #b9aa8e;
+  --f-trunk: #6b5a43;
+  --f-leaf-1: #4f7f58;
+  --f-leaf-2: #5f8f66;
+  --f-leaf-3: #6a9a70;
+  --f-leaf-4: #5a8a61;
+  --f-leaf-light: #8db592;
+  --f-shrub-1: #3f7a4e;
+  --f-shrub-2: #4f8a57;
+  --f-flower: #d9685f;
+  --f-hedge: #2f5f3d;
+  --f-lawn: #7fa67c;
+  --f-line: #182920;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.fc-facade.is-dawn {
+  --f-wall: #ecdcc4;
+  --f-wall-back: #e2d1b7;
+  --f-glass: #8aa5b8;
+  --f-glass-top: #e6c8b6;
+}
+
+.fc-facade.is-dusk,
+.fc-facade.is-night {
+  --f-wall: #cbbda4;
+  --f-wall-back: #beb097;
+  --f-roof: #b9ab92;
+  --f-cornice: #aa9c83;
+  --f-shade: rgba(18, 24, 48, 0.2);
+  --f-glass: #2b3554;
+  --f-glass-top: #394467;
+  --f-rail: #9a8d75;
+  --f-trunk: #4a4034;
+  --f-leaf-1: #2c5240;
+  --f-leaf-2: #345d48;
+  --f-leaf-3: #3b664e;
+  --f-leaf-4: #315944;
+  --f-leaf-light: #4f7d62;
+  --f-shrub-1: #25503a;
+  --f-shrub-2: #2e5c42;
+  --f-flower: #b9584f;
+  --f-hedge: #1c3b29;
+  --f-lawn: #2b4a37;
+  --f-line: #fbf3e1;
+}
+
+.fc-f-wall {
+  fill: var(--f-wall);
+}
+
+.fc-f-back .fc-f-wall {
+  fill: var(--f-wall-back);
+}
+
+.fc-f-roof {
+  fill: var(--f-roof);
+}
+
+.fc-f-cornice {
+  fill: var(--f-cornice);
+}
+
+.fc-f-shade {
+  fill: var(--f-shade);
+}
+
+.fc-f-glass {
+  fill: var(--f-glass);
+}
+
+.fc-f-glass-top {
+  fill: var(--f-glass-top);
+}
+
+.fc-f-mullion {
+  stroke: var(--f-wall);
+  stroke-width: 2;
+}
+
+.fc-f-rail {
+  stroke: var(--f-rail);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.fc-f-plant {
+  fill: var(--f-shrub-2);
+}
+
+.fc-f-flower {
+  fill: var(--f-flower);
+}
+
+/* a window with its light on, after dark */
+.fc-f-lit-glow {
+  fill: #ffc45c;
+  opacity: 0.5;
+}
+
+.fc-f-lit-glass {
+  fill: #ffd98a;
+}
+
+/* the resident's home: a gold frame by day, its own light after dark */
+.fc-f-home-glow {
+  fill: #f0cd7c;
+  opacity: 0.6;
+}
+
+.fc-f-home-glass {
+  fill: #ffe6a8;
+}
+
+.fc-f-home-frame {
+  fill: none;
+  stroke: #b98a2e;
+  stroke-width: 2.5;
+}
+
+.fc-facade.is-dusk .fc-f-home-glow,
+.fc-facade.is-night .fc-f-home-glow {
+  fill: #ffb84a;
+  opacity: 0.9;
+}
+
+.fc-facade.is-dusk .fc-f-home-glass,
+.fc-facade.is-night .fc-f-home-glass {
+  fill: #ffe08f;
+}
+
+.fc-facade.is-dusk .fc-f-home-frame,
+.fc-facade.is-night .fc-f-home-frame {
+  stroke: #ffe9b3;
+  stroke-width: 1.5;
+}
+
+.fc-f-label line {
+  stroke: var(--f-line);
+  stroke-width: 2;
+}
+
+.fc-f-label rect {
+  fill: #182920;
+}
+
+.fc-f-label text {
+  fill: #fbf3e1;
+  font: 600 17px 'Archivo', 'Inter', system-ui, sans-serif;
+}
+
+.fc-f-trunk {
+  fill: none;
+  stroke: var(--f-trunk);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.fc-f-leaf-1 {
+  fill: var(--f-leaf-1);
+}
+
+.fc-f-leaf-2 {
+  fill: var(--f-leaf-2);
+}
+
+.fc-f-leaf-3 {
+  fill: var(--f-leaf-3);
+}
+
+.fc-f-leaf-4 {
+  fill: var(--f-leaf-4);
+}
+
+.fc-f-leaf-light {
+  fill: var(--f-leaf-light);
+  opacity: 0.7;
+}
+
+.fc-f-shrub-1 {
+  fill: var(--f-shrub-1);
+}
+
+.fc-f-shrub-2 {
+  fill: var(--f-shrub-2);
+}
+
+.fc-f-hedge {
+  fill: var(--f-hedge);
+}
+
+.fc-f-lawn {
+  fill: var(--f-lawn);
+}
+
+/* The portal's only motion: after dark the home's light breathes, and on the sign-in screen
+   the building's windows come on one after another. */
+@keyframes fc-breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.86;
+  }
+}
+
+@keyframes fc-window-on {
+  to {
+    opacity: 1;
+  }
+}
+
+.fc-facade.is-dusk .fc-f-home,
+.fc-facade.is-night .fc-f-home {
+  animation: fc-breathe 3.4s ease-in-out infinite;
+}
+
+.fc-facade.is-arriving .fc-f-lit {
+  opacity: 0;
+  animation: fc-window-on 0.5s ease-out forwards;
+  animation-delay: calc(var(--fc-order) * 150ms + 350ms);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fc-facade.is-dusk .fc-f-home,
+  .fc-facade.is-night .fc-f-home {
+    animation: none;
+  }
+
+  .fc-facade.is-arriving .fc-f-lit {
+    opacity: 1;
+    animation: none;
+  }
+}

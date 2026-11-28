@@ -44,3 +44,8 @@ export function skyPhase(minutes: number, month: number): SkyPhase {
 
 /** Windows are lit, and text on the sky is light, at dusk and at night. */
 export const isDark = (phase: SkyPhase): boolean => phase === 'dusk' || phase === 'night';
+
+const monthInBeirut = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', month: 'numeric' });
+
+/** The month it is in Beirut at `date`, 1 (January) to 12, wherever the reader's own clock is set. */
+export const beirutMonth = (date: Date): number => Number(monthInBeirut.format(date));
