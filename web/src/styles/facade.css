@@ -1140,10 +1140,12 @@
   cursor: pointer;
 }
 
-.fc-hint {
+.fc-hint,
+.fc-field > .fc-hint {
   margin: 0;
   color: var(--fc-quiet);
   font-size: 15px;
+  font-weight: 400;
   line-height: 1.45;
 }
 
@@ -2259,4 +2261,134 @@
   .fc-works-choice button {
     padding: 0 24px;
   }
+}
+
+/* ---------- Services and requests ---------- */
+
+/* two columns of equal weight on a desktop (a form beside a list) */
+.fc-split.is-even > div:first-child,
+.fc-requests-new {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
+@media (min-width: 900px) {
+  .fc-split.is-even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .fc-split.is-even .fc-split-main {
+    grid-row: 1;
+  }
+
+  .fc-split.is-even .fc-split-main > .fc-h2:first-child {
+    margin-top: 0;
+  }
+}
+
+/* who to reach and on which number, said once */
+.fc-contact {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.fc-contact-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #e1efe5;
+  color: #2f6b4a;
+}
+
+.fc .fc-card .fc-contact-number {
+  margin: 0 0 8px;
+  color: var(--fc-ink);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.fc-card .fc-form {
+  margin-top: 16px;
+}
+
+.fc-card-action {
+  width: 100%;
+  margin-top: 14px;
+}
+
+/* a choice of two that share the width */
+.fc-choice-two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-top: 6px;
+}
+
+.fc-choice-two button {
+  min-height: 56px;
+  padding: 6px 10px;
+  line-height: 1.2;
+}
+
+.fc-alert.is-good {
+  background: #dcefe2;
+  color: #1f5a3a;
+}
+
+.fc-split-main > .fc-choice {
+  margin-bottom: 12px;
+}
+
+/* things sent or received, each with where it stands */
+.fc-items {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fc-item {
+  padding: 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: 18px;
+  background: var(--fc-card);
+}
+
+.fc-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.fc .fc-item h3 {
+  margin: 0;
+  color: var(--fc-ink);
+  font-size: 18px;
+  font-weight: 700;
+  font-stretch: 100%;
+  line-height: 1.25;
+  letter-spacing: 0;
+}
+
+.fc-item p {
+  margin: 6px 0 0;
+  color: var(--fc-ink);
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.fc-item .fc-item-when,
+.fc-item .fc-item-reply {
+  color: var(--fc-quiet);
+  font-size: 15px;
 }

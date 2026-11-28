@@ -1,47 +1,58 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
 import { api, ApiError, type ResidentRequest } from '../api';
 import { shortDate } from '../format';
 import PageHeader from '../PageHeader';
-import { IconWrench, IconHammer, IconCheck, IconClock, IconAlertCircle, IconClipboard } from '../../components/Icons';
+import { StatusTag, type TagTone } from '../facade/ui';
+import { CHAIRMAN, MANAGER } from '../staffSchedule';
+import { IconPhone } from '../../components/Icons';
 
-const TYPES: { value: 'ISSUE' | 'RENOVATION'; label: string; icon: typeof IconWrench }[] = [
-  { value: 'ISSUE', label: 'Report a problem', icon: IconAlertCircle },
-  { value: 'RENOVATION', label: 'Renovation', icon: IconHammer },
+type RequestType = ResidentRequest['type'];
+
+const TYPES: { value: RequestType; label: string }[] = [
+  { value: 'ISSUE', label: 'Report a problem' },
+  { value: 'RENOVATION', label: 'Plan a renovation' },
 ];
 
 const CATEGORIES = ['Plumbing', 'Electrical', 'Kitchen', 'HVAC', 'Structural', 'Appliances', 'Other'];
 
-const STATUS: Record<ResidentRequest['status'], { label: string; tone: string; className: string }> = {
-  OPEN: { label: 'Received', tone: 'warn', className: 'is-open' },
-  IN_PROGRESS: { label: 'In progress', tone: 'open', className: 'is-progress' },
-  RESOLVED: { label: 'Resolved', tone: 'ok', className: 'is-resolved' },
+const STATUS: Record<ResidentRequest['status'], { label: string; tone: TagTone }> = {
+  OPEN: { label: 'Received', tone: 'none' },
+  IN_PROGRESS: { label: 'In progress', tone: 'part' },
+  RESOLVED: { label: 'Resolved', tone: 'paid' },
 };
 
-const FILTERS = ['All requests', 'Received', 'In progress', 'Resolved'] as const;
+const FILTERS = ['All', 'Received', 'In progress', 'Resolved'] as const;
 type Filter = (typeof FILTERS)[number];
 
+const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
+
+/** when a request was sent, to follow the word "Sent": "just now", "3 days ago", "on 5 Nov 2026" */
 function timeAgo(iso: string) {
   const minutes = Math.floor((Date.now() - new Date(iso).getTime()) / 60_000);
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`;
   const hours = Math.floor(minutes / 60);
   if (hours < 24) return `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`;
   const days = Math.floor(hours / 24);
-  if (days === 1) return 'Yesterday';
+  if (days === 1) return 'yesterday';
   if (days < 7) return `${days} days ago`;
-  return shortDate(iso);
+  return `on ${shortDate(iso)}`;
 }
 
+/**
+ * Requests to building management: a problem to fix, or a renovation to talk about. A choice of
+ * two, a short form, and below it every request sent with where it stands.
+ */
 export default function Requests() {
   const [requests, setRequests] = useState<ResidentRequest[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
-  const [type, setType] = useState<'ISSUE' | 'RENOVATION'>('ISSUE');
+  const [type, setType] = useState<RequestType>('ISSUE');
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
-  const [filter, setFilter] = useState<Filter>('All requests');
+  const [filter, setFilter] = useState<Filter>('All');
+  const callPerson = MANAGER ?? CHAIRMAN;
 
   function load() {
     api
@@ -62,198 +73,151 @@ export default function Requests() {
       setDescription('');
       setJustSubmitted(true);
       load();
-      setTimeout(() => setJustSubmitted(false), 5000);
+      setTimeout(() => setJustSubmitted(false), 8000);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Could not submit your request.');
+      setError(err instanceof ApiError ? err.message : 'Could not send your request.');
     } finally {
       setSubmitting(false);
     }
   }
 
-  const active = requests?.filter((request) => request.status !== 'RESOLVED').length ?? 0;
-
   const filtered = useMemo(() => {
     const list = requests ?? [];
-    if (filter === 'All requests') return list;
+    if (filter === 'All') return list;
     return list.filter((request) => STATUS[request.status].label === filter);
   }, [requests, filter]);
+  // the filter is offered only when it would change the list: requests at more than one stage
+  const stages = new Set((requests ?? []).map((request) => request.status)).size;
 
   return (
     <div className="rs-page">
-      <PageHeader
-        kicker="Requests"
-        title="How can we help?"
-        lede={
-          <>
-            Report something that needs fixing, or start a renovation conversation. Management sees every
-            request that comes through here.
-            {active > 0 && (
-              <>
-                {' '}
-                You have <strong style={{ color: 'var(--r-green)', fontWeight: 650 }}>{active}</strong> active
-                {active === 1 ? ' request' : ' requests'}.
-              </>
-            )}
-          </>
-        }
-      />
+      <PageHeader title="Report a problem" lede="Tell building management what needs fixing, or about a renovation you are planning." />
 
-      <div className="rs-request-layout">
-        <section className="rs-panel" aria-labelledby="new-request">
-          <h2 id="new-request" className="rs-panel-title">
-            New request
-          </h2>
-          <p className="rs-panel-sub">A few details help us route it to the right person.</p>
+      <div className="fc-split is-even">
+        <div className="fc-requests-new">
+          <section className="fc-card" aria-labelledby="new-request">
+            <h2 id="new-request">What is it about?</h2>
 
-          <div className="rs-segmented" role="group" aria-label="Request type">
-            {TYPES.map((option) => (
-              <button
-                key={option.value}
-                type="button"
-                className={type === option.value ? 'is-active' : ''}
-                aria-pressed={type === option.value}
-                onClick={() => setType(option.value)}
-              >
-                <option.icon size={15} />
-                {option.label}
-              </button>
-            ))}
-          </div>
-
-          <form className="rs-form" onSubmit={handleSubmit}>
-            <label className="rs-field">
-              <span>Category</span>
-              <select value={category} onChange={(event) => setCategory(event.target.value)} required>
-                <option value="" disabled>
-                  Select a category
-                </option>
-                {CATEGORIES.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label className="rs-field">
-              <span>{type === 'ISSUE' ? "What's going on?" : 'Tell us about the project'}</span>
-              <textarea
-                rows={4}
-                value={description}
-                onChange={(event) => setDescription(event.target.value)}
-                placeholder={
-                  type === 'ISSUE'
-                    ? 'What is wrong, and where is it? For example: the kitchen tap is dripping.'
-                    : 'What are you planning, and what do you need from management?'
-                }
-                required
-              />
-            </label>
-
-            {error && (
-              <div className="rs-note">
-                <IconAlertCircle size={15} />
-                <span>{error}</span>
-              </div>
-            )}
-
-            {justSubmitted ? (
-              <div
-                className="rs-note"
-                role="status"
-                style={{ borderColor: 'rgba(44, 99, 69, 0.35)', color: 'var(--r-ok-ink)' }}
-              >
-                <IconCheck size={15} />
-                <span>Request received. Management will follow up here.</span>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-                <button type="submit" className="rs-btn rs-btn-primary" disabled={submitting}>
-                  {submitting ? 'Sending…' : 'Send request'}
-                </button>
-                <span style={{ fontSize: 12, color: 'var(--r-faint)' }}>
-                  You can follow its progress below.
-                </span>
-              </div>
-            )}
-          </form>
-        </section>
-
-        <aside className="rs-panel rs-help">
-          <h2>Need urgent assistance?</h2>
-          <p>
-            For a leak, a power failure or anything unsafe, contact building management directly rather than
-            waiting for a request to be picked up.
-          </p>
-          <Link to="/location" className="rs-btn rs-btn-outline rs-btn-sm">
-            <IconAlertCircle size={14} /> Contact management
-          </Link>
-        </aside>
-      </div>
-
-      {requests && requests.length > 0 && (
-        <>
-          <div className="rs-section-head">
-            <h2>Your requests</h2>
-            <div className="rs-chip-row" role="group" aria-label="Filter requests">
-              {FILTERS.map((option) => (
+            <div className="fc-choice fc-choice-two" role="group" aria-label="Kind of request">
+              {TYPES.map((option) => (
                 <button
-                  key={option}
+                  key={option.value}
                   type="button"
-                  className={filter === option ? 'is-active' : ''}
-                  aria-pressed={filter === option}
-                  onClick={() => setFilter(option)}
+                  className={type === option.value ? 'is-on' : undefined}
+                  aria-pressed={type === option.value}
+                  onClick={() => setType(option.value)}
                 >
-                  {option}
+                  {option.label}
                 </button>
               ))}
             </div>
-          </div>
 
-          <div className="rs-history" style={{ marginTop: 0 }}>
-            {filtered.map((request) => {
-              const status = STATUS[request.status];
-              const TypeIcon = request.type === 'ISSUE' ? IconWrench : IconHammer;
-              return (
-                <article key={request.id} className={`rs-request ${status.className}`}>
-                  <span className="rs-request-icon">
-                    <TypeIcon size={17} />
-                  </span>
-                  <div className="rs-request-body">
-                    <div className="rs-request-head">
-                      <strong>
-                        {request.category}
-                        <em> · {request.type === 'ISSUE' ? 'Issue' : 'Renovation'}</em>
-                      </strong>
-                      <span className={`rs-pill is-${status.tone}`}>{status.label}</span>
+            <form className="fc-form" onSubmit={handleSubmit}>
+              <label className="fc-field">
+                <span>Which part of your home?</span>
+                <select value={category} onChange={(event) => setCategory(event.target.value)} required>
+                  <option value="" disabled>
+                    Choose one
+                  </option>
+                  {CATEGORIES.map((option) => (
+                    <option key={option} value={option}>
+                      {option === 'HVAC' ? 'Heating and air conditioning' : option}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <label className="fc-field">
+                <span>{type === 'ISSUE' ? 'What is wrong, and where is it?' : 'What are you planning?'}</span>
+                <textarea rows={4} value={description} onChange={(event) => setDescription(event.target.value)} required />
+                <span className="fc-hint">
+                  {type === 'ISSUE'
+                    ? 'For example: the kitchen tap is dripping.'
+                    : 'For example: new flooring in the living room, starting in March.'}
+                </span>
+              </label>
+
+              {error && (
+                <p className="fc-alert" role="alert">
+                  {error}
+                </p>
+              )}
+
+              {justSubmitted && (
+                <p className="fc-alert is-good" role="status">
+                  Request received. Building management will follow up; you can see where it stands below.
+                </p>
+              )}
+
+              <button type="submit" className="fc-btn" disabled={submitting}>
+                {submitting ? 'Sending…' : 'Send to building management'}
+              </button>
+            </form>
+          </section>
+
+          <section className="fc-card" aria-labelledby="urgent-title">
+            <h2 id="urgent-title">Is it urgent?</h2>
+            <p>For a leak, a power failure or anything unsafe, call building management now instead of waiting for a reply here.</p>
+            <a className="fc-btn is-plain fc-card-action" href={tel(callPerson.phone)}>
+              <IconPhone size={20} />
+              Call the manager
+            </a>
+          </section>
+        </div>
+
+        <section className="fc-split-main" aria-labelledby="your-requests">
+          <h2 id="your-requests" className="fc-h2">
+            Your requests
+          </h2>
+
+          {!requests && !error && <p className="fc-note">Reading your requests…</p>}
+
+          {requests && requests.length === 0 && (
+            <div className="fc-empty">
+              <h2>No requests yet</h2>
+              <p>When you report something, it appears here so you always know where it stands.</p>
+            </div>
+          )}
+
+          {requests && requests.length > 0 && (
+            <>
+              {stages > 1 && (
+                <div className="fc-choice" role="group" aria-label="Which requests to show">
+                  {FILTERS.map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={filter === option ? 'is-on' : undefined}
+                      aria-pressed={filter === option}
+                      onClick={() => setFilter(option)}
+                    >
+                      {option}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <ul className="fc-items">
+                {filtered.map((request) => (
+                  <li key={request.id} className="fc-item">
+                    <div className="fc-item-head">
+                      <h3>
+                        {request.category === 'HVAC' ? 'Heating and air conditioning' : request.category}
+                        {request.type === 'RENOVATION' ? ' renovation' : ''}
+                      </h3>
+                      <StatusTag tone={STATUS[request.status].tone} label={STATUS[request.status].label} />
                     </div>
                     <p>{request.description}</p>
-                    <span className="rs-request-time">
-                      <IconClock size={12} /> {timeAgo(request.createdAt)}
-                    </span>
-                  </div>
-                </article>
-              );
-            })}
+                    <p className="fc-item-when">Sent {timeAgo(request.createdAt)}</p>
+                  </li>
+                ))}
+              </ul>
 
-            {filtered.length === 0 && (
-              <div className="rs-empty">
-                <p>No requests in this view.</p>
-              </div>
-            )}
-          </div>
-        </>
-      )}
-
-      {requests && requests.length === 0 && (
-        <div className="rs-empty" style={{ marginTop: 24 }}>
-          <span className="rs-empty-icon">
-            <IconClipboard size={20} />
-          </span>
-          <h2>No requests yet</h2>
-          <p>When you report something, its progress appears here so you always know where it stands.</p>
-        </div>
-      )}
+              {filtered.length === 0 && <p className="fc-note">No requests at this stage.</p>}
+            </>
+          )}
+        </section>
+      </div>
     </div>
   );
 }
