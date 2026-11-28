@@ -251,6 +251,8 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
           <Olive key={tree.x} x={tree.x} y={HEIGHT - 16} scale={tree.scale} />
         ))}
         <Hedge from={ground.x} to={ground.right} foot={HEIGHT} />
+        {/* the hedge's depth: seen only where the picture is let run on below its box, behind a sheet's corners */}
+        <rect className="fc-f-hedge" x={ground.x} y={HEIGHT - 1} width={ground.right - ground.x} height="240" />
       </g>
 
       {pill && label && (

@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react';
+import { useId, useState, type ComponentType, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { IconChevronRight } from '../../components/Icons';
 
@@ -74,6 +74,51 @@ export function MainCard({ label, figure, note, action }: MainCardProps) {
 /** The limestone panel a page's content rests on, its top corners rounded over the sky. */
 export function Sheet({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`fc-sheet ${className}`.trim()}>{children}</div>;
+}
+
+type PasswordFieldProps = {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete: 'current-password' | 'new-password';
+  minLength?: number;
+};
+
+/**
+ * A password field with its label above it and a worded button to show what was typed: on a
+ * phone it is easy to mistype a password that cannot be seen.
+ */
+export function PasswordField({ label, value, onChange, autoComplete, minLength }: PasswordFieldProps) {
+  const id = useId();
+  const [shown, setShown] = useState(false);
+  return (
+    <div className="fc-field">
+      <label htmlFor={id}>{label}</label>
+      <div className="fc-field-row">
+        <input
+          id={id}
+          type={shown ? 'text' : 'password'}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          minLength={minLength}
+          required
+        />
+        <button
+          type="button"
+          className="fc-field-show"
+          aria-pressed={shown}
+          aria-label={shown ? `Hide: ${label}` : `Show: ${label}`}
+          onClick={() => setShown((now) => !now)}
+        >
+          {shown ? 'Hide' : 'Show'}
+        </button>
+      </div>
+    </div>
+  );
 }
 
 export type TagTone = 'paid' | 'part' | 'due' | 'none';

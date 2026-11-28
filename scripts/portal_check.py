@@ -190,7 +190,14 @@ def main() -> int:
             page = context.new_page()
             errors: list[str] = []
             page.on("pageerror", lambda error: errors.append(f"page error: {error}"))
-            page.on("console", lambda message: errors.append(f"console: {message.text}") if message.type == "error" else None)
+
+            def on_console(message) -> None:
+                # signed out, the page asks who is signed in and is told no one (401): that is the answer, not a fault
+                expected = args.signed_out and "status of 401" in message.text
+                if message.type == "error" and not expected:
+                    errors.append(f"console: {message.text}")
+
+            page.on("console", on_console)
 
             for route in args.routes:
                 errors.clear()

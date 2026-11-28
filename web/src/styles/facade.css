@@ -402,6 +402,13 @@
   line-height: 1.5;
 }
 
+/* headings are set in the portal's own face wherever this look is used (sign-in included) */
+.fc h1,
+.fc h2,
+.fc h3 {
+  font-family: var(--fc-font);
+}
+
 .fc a:focus-visible,
 .fc button:focus-visible,
 .fc input:focus-visible,
@@ -1040,4 +1047,241 @@
 .fc .fc-pagehead-actions .ft-view-switch a.active {
   background: var(--fc-deep);
   color: var(--fc-ivory);
+}
+
+/* ---------- forms: large fields with their labels above them ---------- */
+
+.fc-form {
+  display: grid;
+  gap: 18px;
+}
+
+.fc-field {
+  display: grid;
+  gap: 8px;
+}
+
+.fc-field > span,
+.fc-field > label {
+  color: var(--fc-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.fc-field input,
+.fc-field select,
+.fc-field textarea {
+  width: 100%;
+  min-height: 54px;
+  padding: 0 16px;
+  border: 2px solid #cdc3ab;
+  border-radius: 14px;
+  background: #fff;
+  color: var(--fc-ink);
+  font: 400 16px/1.4 var(--fc-font);
+}
+
+.fc-field textarea {
+  min-height: 132px;
+  padding: 14px 16px;
+  resize: vertical;
+}
+
+.fc .fc-field input:focus-visible,
+.fc .fc-field select:focus-visible,
+.fc .fc-field textarea:focus-visible {
+  border-color: var(--fc-deep);
+  outline: 3px solid rgba(24, 41, 32, 0.22);
+  outline-offset: 0;
+}
+
+/* a field with a worded button inside its right end (Show / Hide) */
+.fc-field-row {
+  position: relative;
+}
+
+.fc-field-row input {
+  padding-right: 88px;
+}
+
+.fc-field-show {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  bottom: 2px;
+  min-width: 76px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fc-deep);
+  font: 700 16px/1 var(--fc-font);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.fc-hint {
+  margin: 0;
+  color: var(--fc-quiet);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.fc-alert {
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: #f6e6dc;
+  color: #7c3518;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.fc-btn.is-text {
+  min-height: 48px;
+  padding: 0 6px;
+  background: transparent;
+  color: var(--fc-deep);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.fc-btn.is-text:hover {
+  background: rgba(24, 41, 32, 0.07);
+}
+
+/* ---------- before the portal: sign in, choose your password ---------- */
+
+/* On a phone: the sky and the building above, the form on a sheet at the foot, all on one
+   screen where the phone is tall enough. On a desktop: the sky fills the screen and the form
+   is a card beside the building. */
+.fc-entry {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--fc-sheet);
+  color: var(--fc-ink);
+  font-family: var(--fc-font);
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+.fc-entry-sky {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  /* the sheet's rounded corners rise over the last 28px */
+  padding-bottom: 28px;
+}
+
+.fc-entry-brand {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 64px;
+  padding: 0 var(--fc-gutter);
+}
+
+.fc-entry-brand img {
+  border-radius: 7px;
+}
+
+/* the building: as much of the screen as the form leaves, never less than a third of it */
+.fc-entry-picture {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: clamp(190px, 30vh, 260px);
+}
+
+.fc-entry-picture .fc-facade {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.fc-entry-card {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  margin-top: -28px;
+  padding: 26px var(--fc-gutter) 16px;
+  border-radius: 28px 28px 0 0;
+  background: var(--fc-sheet);
+  color: var(--fc-ink);
+}
+
+.fc-entry-card h1 {
+  margin: 0;
+  color: var(--fc-ink);
+  font-size: 26px;
+  font-weight: 600;
+  font-stretch: 125%;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.fc-entry-lede {
+  margin: 8px 0 18px;
+  color: var(--fc-quiet);
+  font-size: 16px;
+}
+
+.fc-entry-help {
+  margin: 16px 0 0;
+  color: var(--fc-quiet);
+  font-size: 16px;
+}
+
+.fc-entry-card > .fc-btn.is-text {
+  margin-top: 4px;
+}
+
+@media (min-width: 1000px) {
+  /* the sky and the card share one cell, so the screen grows with whichever is taller */
+  .fc-entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(420px, 0.7fr);
+  }
+
+  .fc-entry-sky {
+    grid-area: 1 / 1 / 2 / 3;
+    min-height: 100vh;
+    padding-bottom: 0;
+  }
+
+  .fc-entry-brand {
+    height: 88px;
+    padding: 0 48px;
+  }
+
+  .fc-entry-picture {
+    flex: none;
+    width: 62%;
+    height: min(calc(100vh - 120px), 50vw);
+    min-height: 0;
+    margin-top: auto;
+  }
+
+  .fc-entry-card {
+    grid-area: 1 / 2;
+    align-self: center;
+    justify-self: center;
+    width: min(440px, calc(100% - 56px));
+    margin: 96px 0 8vh;
+    padding: 36px 36px 28px;
+    border-radius: 28px;
+    background: var(--fc-card);
+    box-shadow: 0 34px 70px -34px rgba(8, 16, 32, 0.6);
+  }
+
+  .fc-entry-card h1 {
+    font-size: 34px;
+  }
 }

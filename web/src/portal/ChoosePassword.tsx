@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { useAuth } from './AuthContext';
-import Photo from '../components/Photo';
+import EntryScreen from './facade/EntryScreen';
+import { PasswordField } from './facade/ui';
 
 const MIN_LENGTH = 8;
 
@@ -40,77 +41,30 @@ export default function ChoosePassword() {
   }
 
   return (
-    <div className="rs-login">
-      <div className="rs-login-visual">
-        <Photo src="/images/shoot/block-c-1.jpg" alt="" sizes="55vw" priority />
-        <div className="rs-login-quote">
-          <p>Garden View · Beirut Central District</p>
-          <h2>One building. Forty-one homes. A quieter way to run it.</h2>
-        </div>
-      </div>
+    <EntryScreen
+      title="Choose your password."
+      lede={`${account?.name ? `Welcome, ${account.name}. ` : ''}You signed in with a password building management sent you. Now choose your own: only you will know it.`}
+    >
+      <form className="fc-form" onSubmit={handleSubmit}>
+        <PasswordField label="New password" value={password} onChange={setPassword} autoComplete="new-password" minLength={MIN_LENGTH} />
+        <PasswordField label="The same password again" value={again} onChange={setAgain} autoComplete="new-password" minLength={MIN_LENGTH} />
 
-      <div className="rs-login-form-wrap">
-        <div className="rs-login-card">
-          <div className="rs-login-brand">
-            <img src="/images/logo-icon-128.png" alt="" width={46} height={39} />
-            <span>
-              <strong>Garden View</strong>
-              <span>Beirut Central District</span>
-            </span>
-          </div>
+        <p className="fc-hint">At least {MIN_LENGTH} characters. A short sentence you will remember works well.</p>
 
-          <h1>Choose your password.</h1>
-          <p className="rs-login-sub">
-            {account?.name ? `Welcome, ${account.name}. ` : ''}You signed in with a password building management sent
-            you. Choose your own to open your portal; only you will know it.
+        {error && (
+          <p className="fc-alert" role="alert">
+            {error}
           </p>
+        )}
 
-          <form className="rs-login-form" onSubmit={handleSubmit}>
-            <label className="rs-field">
-              <span>New password</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="new-password"
-                minLength={MIN_LENGTH}
-                required
-                autoFocus
-              />
-            </label>
+        <button type="submit" className="fc-btn" disabled={saving}>
+          {saving ? 'Saving…' : 'Save and open my portal'}
+        </button>
+      </form>
 
-            <label className="rs-field">
-              <span>The same password again</span>
-              <input
-                type="password"
-                value={again}
-                onChange={(event) => setAgain(event.target.value)}
-                autoComplete="new-password"
-                minLength={MIN_LENGTH}
-                required
-              />
-            </label>
-
-            <p className="rs-login-help" style={{ marginTop: 0 }}>
-              At least {MIN_LENGTH} characters. A short sentence you will remember works well.
-            </p>
-
-            {error && (
-              <div className="rs-login-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            <button type="submit" className="rs-btn rs-btn-primary" disabled={saving}>
-              {saving ? 'Saving…' : 'Save and open my portal'}
-            </button>
-          </form>
-
-          <button type="button" className="rs-login-back" onClick={() => logout()}>
-            Sign out
-          </button>
-        </div>
-      </div>
-    </div>
+      <button type="button" className="fc-btn is-text" onClick={() => logout()}>
+        Sign out
+      </button>
+    </EntryScreen>
   );
 }

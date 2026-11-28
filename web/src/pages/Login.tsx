@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../portal/AuthContext';
-import Photo from '../components/Photo';
+import EntryScreen from '../portal/facade/EntryScreen';
+import { PasswordField } from '../portal/facade/ui';
 
 function homeFor(role: string | undefined) {
   return role === 'ADMIN' ? '/admin' : '/portal';
@@ -34,75 +35,39 @@ export default function Login() {
   }
 
   return (
-    <div className="rs-login">
-      <div className="rs-login-visual">
-        <Photo src="/images/shoot/block-c-1.jpg" alt="" sizes="55vw" priority />
-        <div className="rs-login-quote">
-          <p>Garden View · Beirut Central District</p>
-          <h2>One building. Forty-one homes. A quieter way to run it.</h2>
-        </div>
-      </div>
+    <EntryScreen title="Welcome home." lede="Sign in with the email and password building management sent you.">
+      <form className="fc-form" onSubmit={handleSubmit}>
+        <label className="fc-field">
+          <span>Email</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            inputMode="email"
+            autoCapitalize="none"
+            required
+          />
+        </label>
 
-      <div className="rs-login-form-wrap">
-        <div className="rs-login-card">
-          <div className="rs-login-brand">
-            <img src="/images/logo-icon-128.png" alt="" width={46} height={39} />
-            <span>
-              <strong>Garden View</strong>
-              <span>Beirut Central District</span>
-            </span>
-          </div>
+        <PasswordField label="Password" value={password} onChange={setPassword} autoComplete="current-password" />
 
-          <h1>Welcome home.</h1>
-          <p className="rs-login-sub">
-            Sign in with the account building management set up for your residence.
+        {error && (
+          <p className="fc-alert" role="alert">
+            {error}
           </p>
+        )}
 
-          <form className="rs-login-form" onSubmit={handleSubmit}>
-            <label className="rs-field">
-              <span>Email</span>
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                required
-                autoFocus
-              />
-            </label>
+        <button type="submit" className="fc-btn" disabled={submitting}>
+          {submitting ? 'Signing in…' : 'Sign in'}
+        </button>
+      </form>
 
-            <label className="rs-field">
-              <span>Password</span>
-              <input
-                type="password"
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-                autoComplete="current-password"
-                required
-              />
-            </label>
+      <p className="fc-entry-help">Forgotten your password? Building management can give you a new one.</p>
 
-            {error && (
-              <div className="rs-login-error" role="alert">
-                {error}
-              </div>
-            )}
-
-            <button type="submit" className="rs-btn rs-btn-primary" disabled={submitting}>
-              {submitting ? 'Signing in…' : 'Sign in'}
-            </button>
-          </form>
-
-          <p className="rs-login-help">
-            Forgotten your password? Building management can reset it for you — no need to create a new
-            account.
-          </p>
-
-          <Link to="/" className="rs-login-back">
-            ← Back to the public site
-          </Link>
-        </div>
-      </div>
-    </div>
+      <Link to="/" className="fc-btn is-text">
+        Back to the Garden View website
+      </Link>
+    </EntryScreen>
   );
 }
