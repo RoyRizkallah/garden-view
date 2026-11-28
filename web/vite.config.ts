@@ -33,6 +33,12 @@ function preloadRouteHero(): Plugin {
 export default defineConfig({
   plugins: [react(), preloadRouteHero()],
   build: {
+    // Stylesheets are written for older phones than the JavaScript is. Vite's default target
+    // (Safari 16.4 and its contemporaries) lets the CSS minifier write width conditions as
+    // "@media (width>=900px)", which Safari before 16.4 ignores: an iPhone on iOS 15 or 16 then
+    // gets none of the phone or desktop rules. With this target they are written the long-standing
+    // way ("min-width: 900px") and "inset" is spelled out for Safari 14.
+    cssTarget: ['chrome90', 'edge90', 'firefox90', 'safari14', 'ios14'],
     // Defaults reviewed and kept on purpose:
     // - assetsInlineLimit (4 KiB): nothing imported from src/ is a binary asset;
     //   photos, logos, plans and fonts are all served from public/.
