@@ -35,8 +35,13 @@ const PLACED: Placed[] = (() => {
 const WIDTH = PLACED[PLACED.length - 1].x + PLACED[PLACED.length - 1].width + MARGIN;
 /** what a close-up shows: six and a half windows across, six levels up */
 const CLOSE = { w: 390, h: 300 };
-/** the label: the gap its leader line crosses, its height, and room per letter at its type size */
-const LABEL = { gap: 18, h: 36, letter: 9.2, pad: 36 };
+/**
+ * The label beside the home: its type size, height, room per letter and padding, and the gap its
+ * leader line crosses. It is set larger on the whole building, which is drawn smaller than a
+ * close-up, so the words stay readable.
+ */
+const LABEL_CLOSE = { size: 17, h: 36, letter: 8.6, pad: 30, gap: 12 };
+const LABEL_WHOLE = { size: 20, h: 42, letter: 10.2, pad: 36, gap: 20 };
 /** how far the garden runs either side of the building, for a box wider than the building is */
 const FAR = 1600;
 
@@ -109,6 +114,8 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
     : null;
 
   // the label stands beside the home, on the side where the building has room for it
+  const close = focus !== 'all';
+  const LABEL = close ? LABEL_CLOSE : LABEL_WHOLE;
   const labelWidth = label ? Math.round(label.length * LABEL.letter) + LABEL.pad : 0;
   const pill: (Rect & { from: number; to: number }) | null =
     box && label
@@ -128,7 +135,6 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
       : null;
 
   // what is in view: the whole building, or six levels of one block with the home and its label in the middle
-  const close = focus !== 'all';
   const view = (() => {
     if (!close) return { x: 0, y: 0, w: WIDTH, h: HEIGHT };
     const block = blockOf(focus);
@@ -149,6 +155,7 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
       ? [
           { x: view.x + 62, scale: 0.95 },
           { x: view.x + view.w - 58, scale: 1 },
+          ...FAR_TREES,
         ]
       : [
           { x: 38, scale: 0.9 },
@@ -159,8 +166,8 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
         ]
   ).filter((tree) => !marked.some((rect) => overlaps(crown(tree, foot - 16), rect)));
   const shrubs = close ? [176, 208, 252].map((x) => view.x + x) : [110, 150, 206, 356, 392, 520, 566, 612];
-  // a close-up fills its box; the whole building is always shown entire, the garden running on either side
-  const ground = close ? { x: view.x - 4, right: view.x + view.w + 4 } : { x: -FAR, right: WIDTH + FAR };
+  // the garden runs on either side for as far as the picture is let show (a box wider than the view)
+  const ground = { x: -FAR, right: WIDTH + FAR };
 
   const lit = dark ? LIT.filter((item) => !mine.some((own) => sameCell(own, item))) : [];
   const says = `Garden View ${PHASE_WORDS[phase]}: blocks A, B and C behind the garden.`;
@@ -259,7 +266,7 @@ export default function Facade({ phase, home, focus = 'all', label, arrive = fal
         <g className="fc-f-label">
           <line x1={pill.from} y1={(pill.y + pill.bottom) / 2} x2={pill.to} y2={(pill.y + pill.bottom) / 2} />
           <rect x={pill.x} y={pill.y} width={labelWidth} height={LABEL.h} rx={LABEL.h / 2} />
-          <text x={pill.x + labelWidth / 2} y={(pill.y + pill.bottom) / 2 + 6} textAnchor="middle">
+          <text x={pill.x + labelWidth / 2} y={(pill.y + pill.bottom) / 2 + LABEL.size * 0.35} fontSize={LABEL.size} textAnchor="middle">
             {label}
           </text>
         </g>

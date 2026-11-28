@@ -1,34 +1,28 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
-import { api, currentInstallment, type HomeCharges, type Overview as OverviewData, type Statement } from '../api';
+import { useEffect, useMemo, useState } from 'react';
+import { api, type HomeCharges, type Overview as OverviewData, type ResidentMeeting, type Statement } from '../api';
 import { useAuth } from '../AuthContext';
 import { greetingName } from '../names';
-import { usd, shortDate, dayMonth, monthYear, closesIn } from '../format';
-import BuildingElevation from '../BuildingElevation';
-import Photo from '../../components/Photo';
+import { dayMonth, closesIn } from '../format';
 import { matchResidence } from '../../data/useUnitPlan';
-import { UNIT_KIND_LABEL } from '../../data/buildingExplorer';
-import { formatSqm, useUnitArea } from '../../data/planAreas';
-import { floorsLabel } from '../../data/listings';
+import { chargesCard } from '../facade/chargesCard';
+import Facade from '../facade/Facade';
+import Sky from '../facade/Sky';
+import { useSky } from '../facade/useSky';
+import { BigRow, MainCard, type RowTone } from '../facade/ui';
+import { useBeirutNow } from '../shifts';
+import { onDutyCount } from '../staffSchedule';
 import {
-  IconWallet,
   IconBallot,
-  IconClipboard,
-  IconDocument,
   IconCalendar,
-  IconWrench,
-  IconArrowRight,
-  IconCheck,
-  IconLayers,
+  IconClipboard,
+  IconClock,
+  IconDocument,
+  IconHammer,
   IconTag,
+  IconWrench,
 } from '../../components/Icons';
 
-const BLOCK_PHOTO: Record<string, string> = {
-  A: '/images/shoot/block-a-2.jpg',
-  B: '/images/shoot/block-b-2.jpg',
-  C: '/images/shoot/block-c-1.jpg',
-};
-
+const BEIRUT = 'Asia/Beirut';
 const REQUEST_STATUS = { OPEN: 'Received', IN_PROGRESS: 'In progress', RESOLVED: 'Resolved' } as const;
 const LISTING_STATUS = {
   PENDING: 'Waiting for review',
@@ -36,17 +30,23 @@ const LISTING_STATUS = {
   APPROVED: 'Live on the website',
 } as const;
 
-type Item = { key: string; icon: ReactNode; title: string; meta: string; to: string; tone?: 'alert' | 'gold' };
+type ForYou = { key: string; to: string; icon: typeof IconBallot; tone: RowTone; title: string; note: string };
 
+/**
+ * Home: the resident's building at this hour with their home marked, what is left to pay, and
+ * five plain choices. Anything waiting for them (a vote, a meeting, a request under way) is
+ * listed first, only when there is something.
+ */
 export default function Overview() {
   const { account } = useAuth();
+  const { phase } = useSky();
+  const now = useBeirutNow();
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
-
-  // the home's maintenance for the year (undefined while loading, null when not published)
+  // the home's charges for the year (undefined while loading, null when not published)
   const [homeCharges, setHomeCharges] = useState<HomeCharges | null | undefined>(undefined);
   const [statement, setStatement] = useState<Statement | null>(null);
-  const thisHalf = currentInstallment(homeCharges);
+  const [meetings, setMeetings] = useState<ResidentMeeting[]>([]);
 
   useEffect(() => {
     api
@@ -60,356 +60,152 @@ export default function Overview() {
         setStatement(res.statement);
       })
       .catch(() => setHomeCharges(null));
+    api
+      .get<{ meetings: ResidentMeeting[] }>('/resident/meetings')
+      .then((res) => setMeetings(res.meetings))
+      .catch(() => setMeetings([]));
   }, []);
 
   const residence = useMemo(
     () => matchResidence(account?.unit?.block, account?.unit?.number),
     [account?.unit?.block, account?.unit?.number],
   );
-  const area = useUnitArea(residence);
-  const block = account?.unit?.block ?? residence?.block ?? 'A';
+  const home = residence ? { block: residence.block, stack: residence.stack, floors: residence.floors } : null;
+  const label = residence ? `${residence.apartment}, your home` : undefined;
+
   const name = greetingName(account?.name);
+  const hello = now < 12 * 60 ? 'Good morning' : now < 18 * 60 ? 'Good afternoon' : 'Good evening';
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BEIRUT });
 
-  const today = new Date().toLocaleDateString('en-GB', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
+  const card = chargesCard(homeCharges, statement, new Date().getFullYear());
+  const working = onDutyCount(now);
 
-  const balance = data?.balance ?? 0;
-  const overdue = data?.overdueCount ?? 0;
-  const next = data?.nextCharge ?? null;
-  const awaiting = data?.awaitingVotesCount ?? 0;
-
-  const items: Item[] = [];
+  const forYou: ForYou[] = [];
   if (data) {
-    if (balance > 0.004) {
-      items.push({
-        key: 'balance',
-        icon: <IconWallet size={18} />,
-        title: `${usd.format(balance)} outstanding`,
-        meta:
-          overdue > 0
-            ? `${overdue} ${overdue === 1 ? 'charge is' : 'charges are'} overdue`
-            : next
-              ? `${monthYear(next.period)} · due ${dayMonth(next.dueDate)}`
-              : 'View your statement',
-        to: '/portal/charges',
-        tone: overdue > 0 ? 'alert' : undefined,
-      });
-    }
-
     for (const vote of data.awaitingVotes) {
-      items.push({
+      forYou.push({
         key: `vote-${vote.id}`,
-        icon: <IconBallot size={18} />,
-        title: vote.title,
-        meta: `Your vote is needed · ${closesIn(vote.closesAt)}`,
         to: '/portal/voting',
+        icon: IconBallot,
         tone: 'gold',
+        title: vote.title,
+        note: `Your vote is needed. ${closesIn(vote.closesAt)}.`,
       });
     }
-
-    if (data.awaitingVotesCount > data.awaitingVotes.length) {
-      const more = data.awaitingVotesCount - data.awaitingVotes.length;
-      items.push({
+    const moreVotes = data.awaitingVotesCount - data.awaitingVotes.length;
+    if (moreVotes > 0) {
+      forYou.push({
         key: 'votes-more',
-        icon: <IconBallot size={18} />,
-        title: `${more} more ${more === 1 ? 'proposal' : 'proposals'} to vote on`,
-        meta: 'Building proposals',
         to: '/portal/voting',
+        icon: IconBallot,
+        tone: 'gold',
+        title: `${moreVotes} more to vote on`,
+        note: 'Decisions the owners are asked to make',
       });
     }
-
+  }
+  const nextMeeting = meetings
+    .filter((meeting) => meeting.status === 'SCHEDULED' && new Date(meeting.startsAt).getTime() >= Date.now())
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))[0];
+  if (nextMeeting) {
+    const when = new Date(nextMeeting.startsAt);
+    forYou.push({
+      key: `meeting-${nextMeeting.id}`,
+      to: '/portal/meetings',
+      icon: IconCalendar,
+      tone: 'sky',
+      title: nextMeeting.title,
+      note: `${when.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BEIRUT })} at ${when.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: BEIRUT })}`,
+    });
+  }
+  if (data) {
     for (const request of data.activeRequests) {
-      items.push({
+      forYou.push({
         key: `request-${request.id}`,
-        icon: <IconClipboard size={18} />,
-        title: `${request.category} ${request.type === 'RENOVATION' ? 'renovation' : 'request'}`,
-        meta: `${REQUEST_STATUS[request.status]} · updated ${dayMonth(request.updatedAt)}`,
         to: '/portal/requests',
+        icon: IconClipboard,
+        tone: 'clay',
+        title: `${request.category} ${request.type === 'RENOVATION' ? 'renovation' : 'request'}`,
+        note: `${REQUEST_STATUS[request.status]}, updated ${dayMonth(request.updatedAt)}`,
       });
     }
-
     if (data.listing) {
-      items.push({
+      forYou.push({
         key: 'listing',
-        icon: <IconTag size={18} />,
-        title: `Your home ${data.listing.type === 'SALE' ? 'for sale' : 'for rent'}`,
-        meta: LISTING_STATUS[data.listing.status],
         to: '/portal/sell-rent',
-        tone: data.listing.status === 'APPROVED' ? 'gold' : undefined,
+        icon: IconTag,
+        tone: 'green',
+        title: `Your home ${data.listing.type === 'SALE' ? 'for sale' : 'for rent'}`,
+        note: LISTING_STATUS[data.listing.status],
       });
     }
   }
 
-  const homeLabel = residence?.apartment ?? account?.unit?.number ?? '';
-  const homeFloors = residence?.floors ?? [];
-  const blockPhoto = BLOCK_PHOTO[block] ?? BLOCK_PHOTO.A;
-
   return (
-    <div className="rs-page rs-overview rs-home-v2">
-      {/* the opening: who and where, beside the building with this home lit */}
-      <section className="rs-welcome">
-        <div className="rs-welcome-text">
-          <p className="rs-hero-date">
-            <IconCalendar size={14} />
-            {today}
-          </p>
+    <div className="rs-page fc-home">
+      <Sky phase={phase} className="fc-home-sky">
+        <div className="fc-home-hello">
+          <p className="fc-home-date">{today}</p>
           <h1>
-            {greeting()}
+            {hello}
             {name ? `, ${name}` : ''}
           </h1>
-          <p className="rs-welcome-sub">
-            {residence
-              ? `Residence ${residence.apartment} · Block ${residence.block} · ${floorsLabel(residence.floors)}`
-              : account?.unit
-                ? `Block ${account.unit.block} · ${account.unit.number}`
-                : 'Garden View'}
+        </div>
+        {/* a phone shows the resident's own block close up; a desktop has room for the whole building */}
+        <div className="fc-home-picture is-close">
+          <Facade phase={phase} home={home} focus={residence?.block ?? 'all'} label={label} />
+        </div>
+        <div className="fc-home-picture is-whole">
+          <Facade phase={phase} home={home} label={label} />
+        </div>
+      </Sky>
+
+      <div className="fc-home-sheet">
+        <MainCard
+          label={card.label}
+          figure={card.inWords ? <span className="fc-maincard-words">{card.figure}</span> : card.figure}
+          note={card.note}
+          action={{ to: '/portal/charges', label: 'See my charges' }}
+        />
+
+        {error && (
+          <p className="fc-alert" role="alert">
+            {error}
           </p>
-          <div className="rs-welcome-actions">
-            <Link to="/portal/residence" className="rs-btn rs-btn-gold">
-              <IconLayers size={15} /> Your 3D floor plan
-            </Link>
-            <Link to="/portal/requests" className="rs-btn rs-btn-ghost-light">
-              <IconClipboard size={15} /> Report a problem
-            </Link>
-          </div>
-        </div>
-        {homeLabel && <BuildingElevation block={block} floors={homeFloors} label={homeLabel} />}
-      </section>
-
-      {/* the account in one line: three figures, each opening its page */}
-      <div className="rs-ledger">
-        {statement?.recorded ? (
-          <Link to="/portal/charges" className={`rs-ledger-item${statement.balance <= 0 ? ' is-clear' : ''}`}>
-            <span className="rs-ledger-label">Left to pay {statement.year}</span>
-            <span className="rs-ledger-value">{usd.format(statement.balance)}</span>
-            <span className="rs-ledger-note">
-              Paid {usd.format(statement.paid)} of {usd.format(statement.due)}
-            </span>
-          </Link>
-        ) : (
-          <Link to="/portal/charges" className="rs-ledger-item">
-            <span className="rs-ledger-label">Charges {homeCharges?.year ?? new Date().getFullYear()}</span>
-            <span className="rs-ledger-value">{homeCharges ? usd.format(homeCharges.total) : '—'}</span>
-            <span className="rs-ledger-note">
-              {homeCharges
-                ? `Your share: ${homeCharges.sharePerThousand} / 1000`
-                : homeCharges === null
-                  ? 'Not published yet'
-                  : 'Loading'}
-            </span>
-          </Link>
         )}
-        <Link to="/portal/charges" className="rs-ledger-item">
-          <span className="rs-ledger-label">This half</span>
-          <span className="rs-ledger-value">{thisHalf ? usd.format(thisHalf.amount) : '—'}</span>
-          <span className="rs-ledger-note">
-            {thisHalf
-              ? `${thisHalf.label} · ${dayMonth(thisHalf.from)} – ${dayMonth(thisHalf.to)}`
-              : 'No installment this half'}
-          </span>
-        </Link>
-        <Link to="/portal/voting" className="rs-ledger-item">
-          <span className="rs-ledger-label">Open proposals</span>
-          <span className="rs-ledger-value">{data ? data.openVotesCount : '—'}</span>
-          <span className="rs-ledger-note">
-            {awaiting > 0 ? `${awaiting} waiting for your vote` : data ? 'Nothing waiting for you' : 'Loading'}
-          </span>
-        </Link>
-        <Link to="/portal/charges" className="rs-ledger-link">
-          Your charges <IconArrowRight size={14} />
-        </Link>
-      </div>
 
-      {error && (
-        <div className="rs-note" style={{ marginTop: 20 }}>
-          <IconDocument size={15} />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <div className="rs-home-columns">
-        <div className="rs-home-main">
-          <section className="rs-card rs-attention" aria-labelledby="for-you">
-            <div className="rs-card-head">
-              <h2 id="for-you">Needs your attention</h2>
-              {data && items.length > 0 && <span className="rs-count">{items.length}</span>}
-            </div>
-
-            {!data && !error && (
-              <div className="rs-empty" aria-busy="true">
-                <p>Reading your account…</p>
-              </div>
-            )}
-
-            {data && items.length === 0 && (
-              <div className="rs-clear">
-                <span className="rs-clear-icon">
-                  <IconCheck size={20} />
-                </span>
-                <div>
-                  <strong>You&rsquo;re all caught up</strong>
-                  <p>No proposals waiting for your vote, and no open requests.</p>
-                </div>
-              </div>
-            )}
-
-            {items.length > 0 && (
-              <div className="rs-actions">
-                {items.map((item) => (
-                  <Link key={item.key} to={item.to} className={`rs-action${item.tone ? ` is-${item.tone}` : ''}`}>
-                    <span className="rs-action-icon">{item.icon}</span>
-                    <span className="rs-action-text">
-                      <strong>{item.title}</strong>
-                      <span>{item.meta}</span>
-                    </span>
-                    <IconArrowRight size={15} className="rs-action-arrow" />
-                  </Link>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {data && data.recentProjects.length > 0 && (
-            <section className="rs-card" aria-labelledby="projects">
-              <div className="rs-card-head">
-                <h2 id="projects">Works in the building</h2>
-                <Link to="/portal/projects" className="rs-textlink">
-                  All projects <IconArrowRight size={12} />
-                </Link>
-              </div>
-              <div className="rs-works">
-                {data.recentProjects.map((project) => (
-                  <Link key={project.id} to="/portal/projects" className="rs-work">
-                    <span className="rs-work-head">
-                      <strong>{project.title}</strong>
-                      <span className="rs-work-pct">{project.progressPct}%</span>
-                    </span>
-                    <span className="rs-work-bar" aria-hidden="true">
-                      <span style={{ width: `${Math.min(100, Math.max(0, project.progressPct))}%` }} />
-                    </span>
-                    <span className="rs-work-meta">
-                      {project.category}
-                      {project.eta
-                        ? ` · expected ${new Date(project.eta).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}`
-                        : ''}
-                    </span>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </div>
-
-        <aside className="rs-home-side">
-          <section className="rs-card rs-home-card" aria-labelledby="your-home">
-            <div className="rs-home-photo">
-              <Photo src={blockPhoto} alt={`Block ${block} of Garden View`} sizes="(max-width: 1080px) 100vw, 380px" />
-              <span className="rs-home-photo-tag">Block {block}</span>
-            </div>
-            <div className="rs-home-body">
-              <h2 id="your-home">Your home</h2>
-              <p className="rs-home-code">{residence?.apartment ?? account?.unit?.number ?? '—'}</p>
-              {residence && <p className="rs-home-sub">{UNIT_KIND_LABEL[residence.kind].split(' · ')[0]}</p>}
-              <dl className="rs-facts">
-                {residence && (
-                  <div>
-                    <dt>{residence.floors.length > 1 ? 'Floors' : 'Floor'}</dt>
-                    <dd>{residence.floors.map((floor) => (floor === 0 ? 'G' : floor)).join(' & ')}</dd>
-                  </div>
-                )}
-                {area?.complete && area.netSqm !== undefined && (
-                  <div>
-                    <dt>Interior</dt>
-                    <dd>{formatSqm(area.netSqm)}</dd>
-                  </div>
-                )}
-                {area?.complete && area.outdoorSqm ? (
-                  <div>
-                    <dt>Outdoor</dt>
-                    <dd>{formatSqm(area.outdoorSqm)}</dd>
-                  </div>
-                ) : null}
-              </dl>
-              <Link to="/portal/sell-rent" className="rs-textlink">
-                Sell or rent your home <IconArrowRight size={13} />
-              </Link>
+        {forYou.length > 0 && (
+          <section aria-labelledby="for-you">
+            <h2 id="for-you" className="fc-h2">
+              For you
+            </h2>
+            <div className="fc-rows">
+              {forYou.map((item) => (
+                <BigRow key={item.key} to={item.to} icon={item.icon} tone={item.tone} title={item.title} note={item.note} />
+              ))}
             </div>
           </section>
+        )}
 
-          {data && data.latestDocuments.length > 0 && (
-            <section className="rs-card" aria-labelledby="documents">
-              <div className="rs-card-head">
-                <h2 id="documents">Latest documents</h2>
-                <Link to="/portal/documents" className="rs-textlink">
-                  All <IconArrowRight size={12} />
-                </Link>
-              </div>
-              <div className="rs-rows">
-                {data.latestDocuments.map((document) => (
-                  <Link key={document.id} to="/portal/documents" className="rs-doc-row">
-                    <IconDocument size={18} />
-                    <div>
-                      <strong>{document.title}</strong>
-                      <span>
-                        {document.category} · {shortDate(document.createdAt)}
-                      </span>
-                    </div>
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-        </aside>
+        <section aria-labelledby="to-do">
+          <h2 id="to-do" className="fc-h2">
+            What would you like to do?
+          </h2>
+          <div className="fc-rows">
+            <BigRow to="/portal/projects" icon={IconHammer} tone="green" title="Works on the building" note="What has been done, before and after" />
+            <BigRow
+              to="/portal/people/schedule"
+              icon={IconClock}
+              tone="sky"
+              title="Who is on duty"
+              note={working === 0 ? 'No one is on duty right now' : `${working} ${working === 1 ? 'person is' : 'people are'} working now`}
+            />
+            <BigRow to="/portal/requests" icon={IconClipboard} tone="clay" title="Report a problem" note="Tell the building team what needs fixing" />
+            <BigRow to="/portal/services" icon={IconWrench} tone="gold" title="Plumber or electrician" note="For work inside your home" />
+            <BigRow to="/portal/documents" icon={IconDocument} tone="stone" title="Letters and budget" note="Documents from building management" />
+          </div>
+        </section>
       </div>
-
-      <nav className="rs-quick" aria-label="Shortcuts">
-        <Link to="/portal/requests" className="is-clay">
-          <span className="rs-quick-icon">
-            <IconClipboard size={17} />
-          </span>
-          <span>
-            <strong>Report a problem</strong>
-            <span>Or plan a renovation</span>
-          </span>
-        </Link>
-        <Link to="/portal/services" className="is-green">
-          <span className="rs-quick-icon">
-            <IconWrench size={17} />
-          </span>
-          <span>
-            <strong>Home services</strong>
-            <span>A plumber, an electrician</span>
-          </span>
-        </Link>
-        <Link to="/portal/meetings" className="is-sky">
-          <span className="rs-quick-icon">
-            <IconCalendar size={17} />
-          </span>
-          <span>
-            <strong>Meetings</strong>
-            <span>Agendas and minutes</span>
-          </span>
-        </Link>
-        <Link to="/portal/documents" className="is-gold">
-          <span className="rs-quick-icon">
-            <IconDocument size={17} />
-          </span>
-          <span>
-            <strong>Documents</strong>
-            <span>Letters, updates and budget</span>
-          </span>
-        </Link>
-      </nav>
     </div>
   );
-}
-
-function greeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
 }
