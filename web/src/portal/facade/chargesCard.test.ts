@@ -5,13 +5,17 @@ import { chargesCard } from './chargesCard.ts';
 const charges = { year: 2026, total: 18875 };
 const statement = { year: 2026, due: 18875, paid: 8500, balance: 10375, recorded: true };
 
-test('with payments recorded, the card gives what is left and what was paid of the total', () => {
+test('with payments recorded for the home, the card gives what is left and what was paid of the total', () => {
   assert.deepEqual(chargesCard(charges, statement, 2026), {
-    label: 'Left to pay this year',
+    label: 'Left to pay for 2026',
     figure: '$10,375',
     inWords: false,
     note: 'You have paid $8,500 of $18,875.',
   });
+});
+
+test('the card names the year of the charges, not "this year": it stays right on 1 January', () => {
+  assert.equal(chargesCard(charges, statement, 2027).label, 'Left to pay for 2026');
 });
 
 test('paid in full is said as such, with thanks', () => {
@@ -20,15 +24,21 @@ test('paid in full is said as such, with thanks', () => {
   assert.equal(card.note, 'You have paid all $18,875 for 2026. Thank you.');
 });
 
-test('before management records payments, the card gives the year and never calls anything unpaid', () => {
+test('a home with no payment recorded gets its year and is never called unpaid', () => {
   assert.deepEqual(chargesCard(charges, { ...statement, paid: 0, balance: 18875, recorded: false }, 2026), {
     label: 'Your charges for 2026',
     figure: '$18,875',
     inWords: false,
-    note: 'Payments are not recorded here yet.',
+    note: 'No payment is recorded for your home yet.',
   });
   // the same when no statement came with the charges at all
-  assert.equal(chargesCard(charges, null, 2026).note, 'Payments are not recorded here yet.');
+  assert.equal(chargesCard(charges, null, 2026).note, 'No payment is recorded for your home yet.');
+});
+
+test('amounts are whole dollars, as on the Charges page', () => {
+  const card = chargesCard({ year: 2026, total: 9437.5 }, { year: 2026, due: 9437.5, paid: 1000.4, balance: 8437.1, recorded: true }, 2026);
+  assert.equal(card.figure, '$8,437');
+  assert.equal(card.note, 'You have paid $1,000 of $9,438.');
 });
 
 test('charges that are not published are said in words, never as $0', () => {
@@ -37,6 +47,15 @@ test('charges that are not published are said in words, never as $0', () => {
     figure: 'Not published yet',
     inWords: true,
     note: 'Your charges are not published yet. Building management will post them here.',
+  });
+});
+
+test('charges that could not be read are not reported as unpublished', () => {
+  assert.deepEqual(chargesCard('failed', null, 2026), {
+    label: 'Your charges for 2026',
+    figure: 'Could not be read',
+    inWords: true,
+    note: 'Check your connection, then open this page again.',
   });
 });
 

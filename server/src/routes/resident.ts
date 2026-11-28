@@ -109,11 +109,8 @@ residentRouter.get('/installments', async (req, res) => {
     res.json({ charges: null, statement: null });
     return;
   }
-  const [payments, recordedAnywhere] = await Promise.all([
-    prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } }),
-    prisma.payment.count({ where: { line: { startsWith: `${YEAR}-` } } }),
-  ]);
-  res.json({ charges, statement: statementFor(charges, payments, recordedAnywhere > 0) });
+  const payments = await prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } });
+  res.json({ charges, statement: statementFor(charges, payments) });
 });
 
 residentRouter.get('/projects', async (_req, res) => {

@@ -1,8 +1,6 @@
 // What the Home page's main card says about a home's charges, in each state the account can be
 // in. Pure, so every state is tested: nothing is ever called unpaid, or shown as $0, by default.
 
-import { usd } from '../format.ts';
-
 type Charges = { year: number; total: number };
 type Statement = { year: number; due: number; paid: number; balance: number; recorded: boolean };
 
@@ -14,14 +12,28 @@ export type ChargesCard = {
   note: string;
 };
 
+// whole dollars, as the Charges page shows them
+const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+const money = (value: number) => dollars.format(Math.round(value));
+
 /**
- * @param charges the home's charges for the year; `null` when management has not published them, `undefined` while loading
- * @param statement what was paid towards them; payments count only once management records them (`recorded`)
+ * @param charges the home's charges for the year; `null` when management has not published them,
+ *   `'failed'` when they could not be read, `undefined` while loading
+ * @param statement what was paid towards them; it counts only once management has recorded a
+ *   payment for this home (`recorded`)
  * @param thisYear the year to name while nothing is known yet
  */
-export function chargesCard(charges: Charges | null | undefined, statement: Statement | null, thisYear: number): ChargesCard {
+export function chargesCard(charges: Charges | 'failed' | null | undefined, statement: Statement | null, thisYear: number): ChargesCard {
   if (charges === undefined) {
     return { label: `Your charges for ${thisYear}`, figure: 'One moment', inWords: true, note: 'Reading your account.' };
+  }
+  if (charges === 'failed') {
+    return {
+      label: `Your charges for ${thisYear}`,
+      figure: 'Could not be read',
+      inWords: true,
+      note: 'Check your connection, then open this page again.',
+    };
   }
   if (charges === null) {
     return {
@@ -34,23 +46,23 @@ export function chargesCard(charges: Charges | null | undefined, statement: Stat
   if (!statement?.recorded) {
     return {
       label: `Your charges for ${charges.year}`,
-      figure: usd.format(charges.total),
+      figure: money(charges.total),
       inWords: false,
-      note: 'Payments are not recorded here yet.',
+      note: 'No payment is recorded for your home yet.',
     };
   }
   if (statement.balance <= 0) {
     return {
-      label: 'Left to pay this year',
-      figure: usd.format(0),
+      label: `Left to pay for ${statement.year}`,
+      figure: money(0),
       inWords: false,
-      note: `You have paid all ${usd.format(statement.due)} for ${statement.year}. Thank you.`,
+      note: `You have paid all ${money(statement.due)} for ${statement.year}. Thank you.`,
     };
   }
   return {
-    label: 'Left to pay this year',
-    figure: usd.format(statement.balance),
+    label: `Left to pay for ${statement.year}`,
+    figure: money(statement.balance),
     inWords: false,
-    note: `You have paid ${usd.format(statement.paid)} of ${usd.format(statement.due)}.`,
+    note: `You have paid ${money(statement.paid)} of ${money(statement.due)}.`,
   };
 }

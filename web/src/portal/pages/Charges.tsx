@@ -20,7 +20,7 @@ const STATUS: Record<LineStatus, { label: string; tone: TagTone }> = {
  * My charges, as a statement: what the home owes for the year, what it has paid and what is left,
  * charge by charge (the two installments and any additional charge), then the payments received.
  * Amounts come from management's sheets; payments are recorded by management when received.
- * Until management records payments, nothing is shown as paid or unpaid.
+ * Until management records a payment for the home, nothing of its is shown as paid or unpaid.
  */
 export default function Charges() {
   const [data, setData] = useState<{ charges: HomeCharges | null; statement: Statement | null } | undefined>(undefined);
@@ -95,8 +95,7 @@ export default function Charges() {
                 <p className="fc-maincard-label">Total for {statement.year}</p>
                 <p className="fc-maincard-figure">{money(statement.due)}</p>
                 <p className="fc-maincard-note">
-                  Building management has not started recording payments on the portal yet, so this page cannot show
-                  what you have paid. Your statement fills in as payments are recorded.
+                  No payment is recorded for your home yet. If you have paid, it appears here once building management records it.
                 </p>
               </>
             )}

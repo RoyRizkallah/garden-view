@@ -81,7 +81,7 @@ export type Statement = {
   due: number;
   paid: number;
   balance: number;
-  /** management has started recording payments: until then nothing can be called unpaid */
+  /** management has recorded a payment for this home: until then nothing of its is called unpaid */
   recorded: boolean;
   payments: Array<{ id: string; line: string; lineLabel: string; amount: number; paidOn: string; method: string | null; note: string | null }>;
 };
@@ -90,10 +90,14 @@ const cents = (value: number) => Math.round(value * 100) / 100;
 
 /**
  * A home's statement for the year: each line's amount, what has been paid towards it and what is
- * left, the totals, and the payments themselves, newest first. While management has not recorded
- * any payment yet (`recorded` false), no line is called due: it is "not recorded".
+ * left, the totals, and the payments themselves, newest first.
+ *
+ * `recorded` says whether this home's payments are on record. By default it is true once the
+ * home has a payment: until then no line of its is called due, it is "not recorded", so a home
+ * that has paid is never shown as owing merely because management has entered other homes first.
+ * Management's own board passes true: there, a home with nothing entered does read as not paid.
  */
-export function statementFor(charges: HomeCharges, payments: PaymentRecord[], recorded: boolean): Statement {
+export function statementFor(charges: HomeCharges, payments: PaymentRecord[], recorded = payments.length > 0): Statement {
   const lines = [
     ...charges.installments.map(({ id, label, from, to, amount }) => ({ id, label, from, to, amount })),
     ...charges.extras.map(({ id, label, note, amount }) => ({ id, label, note, amount })),

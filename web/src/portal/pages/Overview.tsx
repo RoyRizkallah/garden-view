@@ -43,8 +43,8 @@ export default function Overview() {
   const now = useBeirutNow();
   const [data, setData] = useState<OverviewData | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // the home's charges for the year (undefined while loading, null when not published)
-  const [homeCharges, setHomeCharges] = useState<HomeCharges | null | undefined>(undefined);
+  // the home's charges for the year (undefined while loading, null when not published, 'failed' when they could not be read)
+  const [homeCharges, setHomeCharges] = useState<HomeCharges | 'failed' | null | undefined>(undefined);
   const [statement, setStatement] = useState<Statement | null>(null);
   const [meetings, setMeetings] = useState<ResidentMeeting[]>([]);
 
@@ -59,7 +59,7 @@ export default function Overview() {
         setHomeCharges(res.charges);
         setStatement(res.statement);
       })
-      .catch(() => setHomeCharges(null));
+      .catch(() => setHomeCharges('failed'));
     api
       .get<{ meetings: ResidentMeeting[] }>('/resident/meetings')
       .then((res) => setMeetings(res.meetings))

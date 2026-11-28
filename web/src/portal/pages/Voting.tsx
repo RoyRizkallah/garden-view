@@ -12,6 +12,9 @@ const CHOICE_LABEL: Record<VoteChoice, string> = { YES: 'Yes', NO: 'No', ABSTAIN
 const FILTERS = ['All', 'Open', 'Closed'] as const;
 type Filter = (typeof FILTERS)[number];
 
+/** puts the keyboard on an element as it appears (a stable function, so it runs once, when the element mounts) */
+const focusOnAppear = (element: HTMLElement | null) => element?.focus();
+
 const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
@@ -26,6 +29,10 @@ export default function Voting() {
   const [filter, setFilter] = useState<Filter>('All');
   /** the choice made on a proposal and not yet sent */
   const [chosen, setChosen] = useState<{ voteId: string; choice: VoteChoice } | null>(null);
+  // Each step replaces the buttons just pressed, so the keyboard is carried to what took their
+  // place: back to the choices after "Choose again", and to the result once a vote is sent.
+  const [rechoosing, setRechoosing] = useState<string | null>(null);
+  const [justCast, setJustCast] = useState<string | null>(null);
 
   function load() {
     api
@@ -42,6 +49,7 @@ export default function Voting() {
     try {
       await api.post(`/resident/votes/${voteId}`, { choice });
       setChosen(null);
+      setJustCast(voteId);
       load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not send your vote.');
@@ -130,17 +138,21 @@ export default function Voting() {
                       {open ? `${closesIn(vote.closesAt)}, on ${longDate(vote.closesAt)}.` : `Voting closed on ${longDate(vote.closesAt)}.`}
                     </p>
 
-                    <div className="fc-vote-yours">
+                    <div className="fc-vote-yours" aria-live="polite">
                       {awaiting && !pending && (
                         <>
                           <p className="fc-vote-ask">What does your home vote?</p>
                           <div className="fc-vote-choices">
-                            {CHOICES.map((choice) => (
+                            {CHOICES.map((choice, index) => (
                               <button
                                 key={choice}
                                 type="button"
                                 className={`fc-btn is-${choice.toLowerCase()}`}
-                                onClick={() => setChosen({ voteId: vote.id, choice })}
+                                ref={rechoosing === vote.id && index === 0 ? focusOnAppear : undefined}
+                                onClick={() => {
+                                  setRechoosing(null);
+                                  setChosen({ voteId: vote.id, choice });
+                                }}
                               >
                                 {CHOICE_LABEL[choice]}
                               </button>
@@ -156,10 +168,18 @@ export default function Voting() {
                             You chose <strong>{CHOICE_LABEL[pending]}</strong>. A vote cannot be changed once it is sent.
                           </p>
                           <div className="fc-vote-confirm">
-                            <button type="button" className="fc-btn" disabled={sending} onClick={() => castVote(vote.id, pending)}>
+                            <button type="button" className="fc-btn" ref={focusOnAppear} disabled={sending} onClick={() => castVote(vote.id, pending)}>
                               {sending ? 'Sending…' : `Send my vote: ${CHOICE_LABEL[pending]}`}
                             </button>
-                            <button type="button" className="fc-btn is-plain" disabled={sending} onClick={() => setChosen(null)}>
+                            <button
+                              type="button"
+                              className="fc-btn is-plain"
+                              disabled={sending}
+                              onClick={() => {
+                                setRechoosing(vote.id);
+                                setChosen(null);
+                              }}
+                            >
                               Choose again
                             </button>
                           </div>
@@ -167,7 +187,7 @@ export default function Voting() {
                       )}
 
                       {!awaiting && vote.myChoice && (
-                        <p className="fc-vote-cast">
+                        <p className="fc-vote-cast" tabIndex={-1} ref={justCast === vote.id ? focusOnAppear : undefined}>
                           <IconCheck size={22} />
                           <span>
                             Your home voted <strong>{CHOICE_LABEL[vote.myChoice]}</strong>.

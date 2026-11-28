@@ -79,15 +79,21 @@ export default function Meetings() {
   ];
   const nextWhen = next ? beirutParts(next.startsAt) : null;
 
+  /** brings the request form into view (it is further down the page on a phone) and puts the keyboard on its heading */
+  function showForm() {
+    document.getElementById('ask')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    document.getElementById('ask-title')?.focus({ preventScroll: true });
+  }
+
   return (
     <div className="rs-page">
       <PageHeader
         title="Meetings"
         lede="The building’s meetings and what is on their agenda. Times are Beirut time."
         actions={
-          <a className="fc-pill" href="#ask">
+          <button type="button" className="fc-pill" onClick={showForm}>
             Ask for a meeting
-          </a>
+          </button>
         }
       />
 
@@ -194,6 +200,7 @@ function AskForMeeting() {
   const [topic, setTopic] = useState('');
   const [details, setDetails] = useState('');
   const [visibility, setVisibility] = useState<'shared' | 'private'>('private');
+  const [opened, setOpened] = useState(false);
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -214,11 +221,14 @@ function AskForMeeting() {
         : 'Agenda: Shared. Happy for the subject to appear on the building agenda.',
     ];
     window.open(`https://wa.me/${ANTHONY_WHATSAPP}?text=${encodeURIComponent(lines.join('\n'))}`, '_blank', 'noopener,noreferrer');
+    setOpened(true);
   }
 
   return (
     <section className="fc-card" id="ask" aria-labelledby="ask-title">
-      <h2 id="ask-title">Ask for a meeting with the chairman</h2>
+      <h2 id="ask-title" tabIndex={-1}>
+        Ask for a meeting with the chairman
+      </h2>
       <p>Half an hour with Anthony Aour, on a weekday. Your request is sent to him on WhatsApp and he confirms the time.</p>
 
       <form className="fc-form" onSubmit={submit}>
@@ -270,6 +280,12 @@ function AskForMeeting() {
               : 'You are asking for the subject to be listed on the shared agenda. Anthony confirms that.'}
           </span>
         </div>
+
+        {opened && (
+          <p className="fc-alert is-good" role="status">
+            WhatsApp has opened with your request written. Press send there to deliver it.
+          </p>
+        )}
 
         <button type="submit" className="fc-btn">
           <IconWhatsapp size={22} />
