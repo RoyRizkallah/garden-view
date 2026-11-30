@@ -77,10 +77,6 @@ export default function Profile() {
                 <dt>Home</dt>
                 <dd>{account?.unit ? `Block ${account.unit.block}, ${account.unit.number}` : 'Not linked to a home'}</dd>
               </div>
-              <div>
-                <dt>Voting</dt>
-                <dd>One vote for your home</dd>
-              </div>
             </dl>
             <p className="fc-hint">
               To change your name, your email or your home, ask building management: they keep the owners’ list this

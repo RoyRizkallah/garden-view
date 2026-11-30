@@ -2128,20 +2128,6 @@
   gap: 12px;
 }
 
-.fc-progress.is-on-paper {
-  background: #ebe3d0;
-}
-
-.fc-progress.is-on-paper span {
-  background: var(--fc-deep);
-}
-
-.fc-project-progress p {
-  margin: 6px 0 0;
-  font-size: 16px;
-  font-weight: 700;
-}
-
 .fc-facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -2219,29 +2205,6 @@
 .fc-step-text > span {
   color: var(--fc-quiet);
   font-size: 15px;
-}
-
-/* the two lists of the Works page, chosen by two buttons that share the width */
-.fc-works-choice {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  margin-top: 4px;
-}
-
-.fc-works-choice button {
-  min-height: 56px;
-  padding: 6px 10px;
-  line-height: 1.2;
-}
-
-@media (min-width: 620px) {
-  .fc-works-choice {
-    display: flex;
-  }
-
-  .fc-works-choice button {
-    padding: 0 24px;
-  }
 }
 
 /* ---------- Services and requests ---------- */

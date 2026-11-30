@@ -20,7 +20,8 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { da
 /**
  * Voting: the decisions put to the owners. Each open proposal is a card with the question, when
  * voting closes, and three worded buttons; a choice is confirmed before it is sent, because a
- * vote is final. Results are bars with their numbers in words.
+ * vote is final. Results give how many homes voted each way; a home's vote weighs by its size,
+ * which the portal does not hold yet, so no percentage is given as the outcome.
  */
 export default function Voting() {
   const [votes, setVotes] = useState<VoteSummary[] | null>(null);
@@ -70,7 +71,7 @@ export default function Voting() {
 
   return (
     <div className="rs-page">
-      <PageHeader title="Voting" lede="Decisions the owners are asked to make. Each home has one vote." />
+      <PageHeader title="Voting" lede="Decisions the owners are asked to make." />
 
       {error && (
         <p className="fc-alert" role="alert">
@@ -83,7 +84,7 @@ export default function Voting() {
       {votes && votes.length === 0 && (
         <section className="fc-empty">
           <h2>No proposals yet</h2>
-          <p>When building management puts a decision to the owners, it appears here. Each home has one vote, and you can follow the results as they come in.</p>
+          <p>When building management puts a decision to the owners, it appears here, and you can follow the results as they come in.</p>
         </section>
       )}
 
@@ -158,7 +159,7 @@ export default function Voting() {
                               </button>
                             ))}
                           </div>
-                          <p className="fc-hint">One vote per home. You will be asked to confirm before it is sent.</p>
+                          <p className="fc-hint">Your home votes once on each proposal. You will be asked to confirm before it is sent.</p>
                         </>
                       )}
 
@@ -212,7 +213,7 @@ export default function Voting() {
                               <span className={`is-${choice.toLowerCase()}`} style={{ width: `${share}%` }} />
                             </span>
                             <span className="fc-tally-value">
-                              {count} {count === 1 ? 'home' : 'homes'}, {share}%
+                              {count} {count === 1 ? 'home' : 'homes'}
                             </span>
                           </div>
                         );
