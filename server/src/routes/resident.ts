@@ -12,6 +12,7 @@ import {
   removeListingPhotos,
   saveListingPhotos,
 } from '../listingPhotos';
+import { tallyResponses, unitShares } from '../voteShares';
 
 export const residentRouter = Router();
 
@@ -123,14 +124,15 @@ residentRouter.get('/projects', async (_req, res) => {
 
 residentRouter.get('/votes', async (req, res) => {
   const unitId = await getUnitId(req.user!.accountId);
-  const votes = await prisma.vote.findMany({
-    include: { responses: true },
-    orderBy: { createdAt: 'desc' },
-  });
+  const [votes, shares] = await Promise.all([
+    prisma.vote.findMany({
+      include: { responses: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+    unitShares(),
+  ]);
 
   const shaped = votes.map((v) => {
-    const tally = { YES: 0, NO: 0, ABSTAIN: 0 } as Record<string, number>;
-    for (const r of v.responses) tally[r.choice]++;
     const myResponse = unitId ? v.responses.find((r) => r.unitId === unitId) : undefined;
     return {
       id: v.id,
@@ -138,13 +140,14 @@ residentRouter.get('/votes', async (req, res) => {
       description: v.description,
       status: v.status,
       closesAt: v.closesAt,
-      tally,
-      totalVotes: v.responses.length,
+      // the homes that voted each way, and the shares of the building they vote with
+      ...tallyResponses(v.responses, shares),
       myChoice: myResponse?.choice ?? null,
     };
   });
 
-  res.json({ votes: shaped });
+  // myShare: what this home's own vote weighs (its share per thousand), null when the sheet has none for it
+  res.json({ votes: shaped, myShare: unitId ? shares.of(unitId) : null });
 });
 
 const voteChoiceSchema = z.object({ choice: z.enum(['YES', 'NO', 'ABSTAIN']) });

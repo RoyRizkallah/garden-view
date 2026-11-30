@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
-import { statementFor, type HomeCharges, type PaymentRecord } from './installments';
+import { buildingShares, sharesIn, statementFor, type HomeCharges, type PaymentRecord } from './installments';
+
+// a made-up sheet of three homes, read in place of the real one (the sheet is read on first use)
+const sheet = path.join(mkdtempSync(path.join(tmpdir(), 'gv-sheet-')), 'installments.json');
+writeFileSync(
+  sheet,
+  JSON.stringify([
+    { block: 'A', number: '3 A1', sharePerThousand: 25, total: 17000, first: 8500, second: 8500 },
+    { block: 'B', number: '0/1 B', sharePerThousand: 40, total: 27200, first: 13600, second: 13600 },
+    { block: 'C', number: '2 C1', sharePerThousand: 17, total: 11560, first: 5780, second: 5780 },
+    // a row whose share was left empty in the sheet
+    { block: 'C', number: '9/10 C2', total: 0, first: 0, second: 0 },
+  ]),
+);
+process.env.INSTALLMENTS_JSON_FILE = sheet;
 
 // a made-up home: two installments of 8,500 and 1,875 of additional fuel
 const charges: HomeCharges = {
@@ -73,4 +90,29 @@ test('payments are listed newest first, each with the name of its charge and its
 
 test('management sees every home as recorded, so a home that has paid nothing reads as not paid on its board', () => {
   assert.deepEqual(statuses([], true), ['DUE', 'DUE', 'DUE']);
+});
+
+test("the building's shares: each home's share, and all of them added up", () => {
+  const shares = buildingShares();
+  assert.equal(shares?.of('A', '3 A1'), 25);
+  assert.equal(shares?.of('B', '0/1 B'), 40);
+  assert.equal(shares?.total, 82);
+});
+
+test('a home is found whatever the spacing or the case it is written in', () => {
+  assert.equal(buildingShares()?.of(' a ', '3  a1'), 25);
+});
+
+test('a home that is not in the sheet has no share', () => {
+  assert.equal(buildingShares()?.of('Z', '99'), null);
+});
+
+test('a row whose share was left empty counts as no share, and does not spoil the total', () => {
+  assert.equal(buildingShares()?.of('C', '9/10 C2'), null);
+  assert.equal(buildingShares()?.total, 82);
+});
+
+test('a sheet in which no home has a share gives no shares at all', () => {
+  assert.equal(sharesIn([]), null);
+  assert.equal(sharesIn([{ block: 'A', number: '3 A1', sharePerThousand: 0 }]), null);
 });

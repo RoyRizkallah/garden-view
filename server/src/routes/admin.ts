@@ -6,6 +6,7 @@ import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
 import { YEAR, chargesFor, statementFor } from '../installments';
+import { tallyResponses, unitShares } from '../voteShares';
 
 export const adminRouter = Router();
 
@@ -181,23 +182,22 @@ adminRouter.patch('/milestones/:id', async (req, res) => {
 
 // ---------- Votes ----------
 adminRouter.get('/votes', async (_req, res) => {
-  const votes = await prisma.vote.findMany({
-    include: { responses: true },
-    orderBy: { createdAt: 'desc' },
-  });
-  const shaped = votes.map((v) => {
-    const tally = { YES: 0, NO: 0, ABSTAIN: 0 } as Record<string, number>;
-    for (const r of v.responses) tally[r.choice]++;
-    return {
-      id: v.id,
-      title: v.title,
-      description: v.description,
-      status: v.status,
-      closesAt: v.closesAt,
-      tally,
-      totalVotes: v.responses.length,
-    };
-  });
+  const [votes, shares] = await Promise.all([
+    prisma.vote.findMany({
+      include: { responses: true },
+      orderBy: { createdAt: 'desc' },
+    }),
+    unitShares(),
+  ]);
+  const shaped = votes.map((v) => ({
+    id: v.id,
+    title: v.title,
+    description: v.description,
+    status: v.status,
+    closesAt: v.closesAt,
+    // the homes that voted each way, and the shares of the building they vote with
+    ...tallyResponses(v.responses, shares),
+  }));
   res.json({ votes: shaped });
 });
 

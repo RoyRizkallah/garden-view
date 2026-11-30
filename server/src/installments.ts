@@ -61,6 +61,27 @@ export function chargesFor(block: string, number: string): HomeCharges | null {
   };
 }
 
+/** every home's share of the building (per thousand), and all of them added up */
+export type BuildingShares = { total: number; of(block: string, number: string): number | null };
+
+/**
+ * The shares written in a sheet's rows. A row whose share was left empty (or is not above zero)
+ * counts as no share; null when no home has one, since there is then nothing to weigh against.
+ */
+export function sharesIn(rows: { block: string; number: string; sharePerThousand?: number }[]): BuildingShares | null {
+  const share = (row?: { sharePerThousand?: number }) =>
+    typeof row?.sharePerThousand === 'number' && row.sharePerThousand > 0 ? row.sharePerThousand : null;
+  const total = rows.reduce((sum, row) => sum + (share(row) ?? 0), 0);
+  if (total <= 0) return null;
+  return { total, of: (block, number) => share(rows.find(isHome(block, number))) };
+}
+
+/** The building's shares from the year's maintenance sheet, which a home's vote weighs by; null when the sheet cannot be read. */
+export function buildingShares(): BuildingShares | null {
+  const rows = loadDataJson<Row[]>(`installments-${YEAR}`, 'INSTALLMENTS_JSON_FILE');
+  return rows ? sharesIn(rows) : null;
+}
+
 export type PaymentRecord = { id: string; line: string; amount: number; paidOn: Date; method: string | null; note: string | null };
 export type LineStatus = 'PAID' | 'PART' | 'DUE' | 'NOT_RECORDED';
 export type StatementLine = {
