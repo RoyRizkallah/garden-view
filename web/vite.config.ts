@@ -33,6 +33,14 @@ function preloadRouteHero(): Plugin {
 export default defineConfig({
   plugins: [react(), preloadRouteHero()],
   build: {
+    // JavaScript is written for Safari 15, not Vite's default of Safari 16.4. The 3D library
+    // (three.js) ships class static blocks, which Safari before 16.4 cannot read at all: left as
+    // they are, the building explorer and every 3D floor plan fail to load on an iPhone on iOS 15
+    // or early 16. Safari 15 is the floor because the 3D views need WebGL 2, which arrived in it.
+    // The other browsers keep Vite's default floors: they update themselves, and a lower Chrome
+    // floor (under 91) would make the bundler rewrite every "?." in the code for an old V8 bug.
+    // This rewrites syntax only; it adds no polyfills.
+    target: ['chrome111', 'edge111', 'firefox114', 'safari15', 'ios15'],
     // Stylesheets are written for older phones than the JavaScript is. Vite's default target
     // (Safari 16.4 and its contemporaries) lets the CSS minifier write width conditions as
     // "@media (width>=900px)", which Safari before 16.4 ignores: an iPhone on iOS 15 or 16 then
