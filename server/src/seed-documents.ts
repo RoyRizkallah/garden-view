@@ -24,6 +24,25 @@ const BUNDLED: BundledDocument[] = [
     category: 'Budget',
     publishedOn: '2026-11-11',
   },
+  // the quarterly reports to residents, each dated as its own first page is
+  {
+    id: 'q1-2026-report',
+    title: 'Q1 2026 report to residents',
+    category: 'Quarterly letters',
+    publishedOn: '2026-04-16',
+  },
+  {
+    id: 'q2-2026-report',
+    title: 'Q2 2026 report to residents',
+    category: 'Quarterly letters',
+    publishedOn: '2026-07-20',
+  },
+  {
+    id: 'q3-2026-report',
+    title: 'Q3 2026 report to residents',
+    category: 'Quarterly letters',
+    publishedOn: '2026-10-05',
+  },
 ];
 
 /** the document's bytes: the sealed copy when there is one and a key, otherwise the plain PDF */
