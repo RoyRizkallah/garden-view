@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type VoteSummary, type VoteChoice } from '../api';
 import { TOTAL_UNITS } from '../../data/buildingExplorer';
 import { closesIn } from '../format';
-import { homesWords, percentOfBuilding, turnoutWords, unweightedWords, weightWords } from '../voteWords';
+import { homesWords, percentOfBuilding, percentsOfBuilding, turnoutWords, unweightedWords, weightWords } from '../voteWords';
 import PageHeader from '../PageHeader';
 import { MainCard, StatusTag } from '../facade/ui';
 import { IconCheck } from '../../components/Icons';
@@ -132,6 +132,8 @@ export default function Voting() {
                 const open = vote.status === 'OPEN';
                 const awaiting = open && !vote.myChoice;
                 const weight = weightWords(myShare, vote.totalShares);
+                // rounded together, so the three add up to the turnout line
+                const percents = vote.totalShares ? percentsOfBuilding(CHOICES.map((choice) => vote.shares[choice] ?? 0), vote.totalShares) : null;
                 const pending = chosen?.voteId === vote.id ? chosen.choice : null;
                 const sending = castingId === vote.id;
 
@@ -211,7 +213,7 @@ export default function Voting() {
 
                     <p className="fc-steps-title">{turnoutWords(vote.totalVotes, TOTAL_UNITS, vote.sharesVoted, vote.totalShares)}</p>
                     <div className="fc-tallies">
-                      {CHOICES.map((choice) => {
+                      {CHOICES.map((choice, index) => {
                         const homes = vote.tally[choice] ?? 0;
                         const shares = vote.shares[choice] ?? 0;
                         // the bar is the answer's part of the whole building; of all the homes when the shares are not known
@@ -219,7 +221,7 @@ export default function Voting() {
                         return (
                           <div key={choice} className="fc-tally">
                             <span className="fc-tally-label">{CHOICE_LABEL[choice]}</span>
-                            {vote.totalShares ? <strong className="fc-tally-percent">{percentOfBuilding(shares, vote.totalShares)}</strong> : null}
+                            {percents ? <strong className="fc-tally-percent">{percents[index]}</strong> : null}
                             <span className="fc-tally-bar" aria-hidden="true">
                               <span className={`is-${choice.toLowerCase()}`} style={{ width: `${part * 100}%` }} />
                             </span>

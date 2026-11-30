@@ -1,6 +1,38 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { homesWords, percentOfBuilding, turnoutWords, unweightedWords, weightWords } from './voteWords.ts';
+import { homesWords, percentOfBuilding, percentsOfBuilding, turnoutWords, unweightedWords, weightWords } from './voteWords.ts';
+
+const tenths = (percent: string) => Math.round(Number.parseFloat(percent) * 10);
+
+test('the answers add up to the turnout: every home voted, and the three read 100%, not 100.1%', () => {
+  // rounded one by one these would read 32.6% + 21.5% + 46% = 100.1%
+  assert.deepEqual(percentsOfBuilding([326, 215, 460], 1001), ['32.6%', '21.5%', '45.9%']);
+});
+
+test('the answers add up to the turnout when only some homes have voted', () => {
+  // rounded one by one these would read 30% + 25% beside a turnout of 54.9%
+  assert.deepEqual(percentsOfBuilding([300, 250, 0], 1001), ['29.9%', '25%', '0%']);
+  assert.equal(percentOfBuilding(550, 1001), '54.9%');
+});
+
+test('an answer no home gave stays at 0%, and whole percentages keep no ".0"', () => {
+  assert.deepEqual(percentsOfBuilding([0, 0, 0], 1001), ['0%', '0%', '0%']);
+  assert.deepEqual(percentsOfBuilding([340, 660, 0], 1000), ['34%', '66%', '0%']);
+});
+
+test('whatever the split, the answers always add up to the turnout line', () => {
+  for (let yes = 0; yes <= 1001; yes += 7) {
+    for (let no = 0; yes + no <= 1001; no += 11) {
+      for (const abstain of [0, 17, 1001 - yes - no]) {
+        if (yes + no + abstain > 1001) continue;
+        const parts = percentsOfBuilding([yes, no, abstain], 1001);
+        const sum = parts.reduce((total, part) => total + tenths(part), 0);
+        assert.equal(sum, tenths(percentOfBuilding(yes + no + abstain, 1001)), `${yes}/${no}/${abstain}: ${parts.join(' + ')}`);
+        if (abstain === 0) assert.equal(parts[2], '0%');
+      }
+    }
+  }
+});
 
 test('shares become a percentage of the whole building, to one decimal place', () => {
   assert.equal(percentOfBuilding(25, 1001), '2.5%');

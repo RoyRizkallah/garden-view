@@ -7,6 +7,28 @@ export function percentOfBuilding(shares: number, totalShares: number): string {
   return `${Math.round((shares / totalShares) * 1000) / 10}%`;
 }
 
+const percentWords = (tenths: number) => `${tenths / 10}%`;
+
+/**
+ * Several answers' shares as percentages of the whole building, rounded so that they add up to the
+ * percentage of all of them together (the turnout line): each answer is rounded down to a tenth,
+ * and the tenths still missing go to the answers that lost the most in rounding. An answer with no
+ * share stays at 0%.
+ */
+export function percentsOfBuilding(parts: number[], totalShares: number): string[] {
+  const exact = parts.map((part) => (part / totalShares) * 1000);
+  const tenths = exact.map(Math.floor);
+  const together = Math.round((parts.reduce((sum, part) => sum + part, 0) / totalShares) * 1000);
+  let missing = together - tenths.reduce((sum, part) => sum + part, 0);
+  const byLoss = exact.map((value, index) => ({ index, loss: value - tenths[index] })).sort((a, b) => b.loss - a.loss);
+  for (const { index, loss } of byLoss) {
+    if (missing <= 0 || loss <= 0) break;
+    tenths[index]++;
+    missing--;
+  }
+  return tenths.map(percentWords);
+}
+
 /** "No home", "1 home", "12 homes" */
 export function homesWords(homes: number): string {
   if (homes === 0) return 'No home';

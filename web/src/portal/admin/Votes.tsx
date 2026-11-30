@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type AdminVote } from '../api';
 import { TOTAL_UNITS } from '../../data/buildingExplorer';
-import { percentOfBuilding, turnoutWords, unweightedWords } from '../voteWords';
+import { percentsOfBuilding, turnoutWords, unweightedWords } from '../voteWords';
 import VoteDonut from '../VoteDonut';
 
 const CHOICES = ['YES', 'NO', 'ABSTAIN'] as const;
@@ -90,6 +90,8 @@ export default function AdminVotes() {
           const leadChoice = CHOICES.reduce<(typeof CHOICES)[number]>((lead, choice) => (weight(choice) > weight(lead) ? choice : lead), 'YES');
           const leads = weight(leadChoice) > 0;
           const unweighted = unweightedWords(v.unweighted);
+          // rounded together, so the three add up to the turnout line
+          const percents = totalShares ? percentsOfBuilding(CHOICES.map((choice) => v.shares[choice] ?? 0), totalShares) : null;
 
           return (
             <div key={v.id} className="portal-vote-card">
@@ -113,11 +115,11 @@ export default function AdminVotes() {
                 <VoteDonut
                   segments={CHOICES.map((choice) => ({ value: weight(choice), color: CHOICE_COLOR[choice] }))}
                   whole={totalShares ?? TOTAL_UNITS}
-                  centerLabel={leads ? (totalShares ? percentOfBuilding(weight(leadChoice), totalShares) : String(weight(leadChoice))) : '—'}
+                  centerLabel={leads ? (percents ? percents[CHOICES.indexOf(leadChoice)] : String(weight(leadChoice))) : '—'}
                   centerSub={leads ? CHOICE_LABEL[leadChoice] : v.totalVotes > 0 ? 'No weight' : 'No votes'}
                 />
                 <ul className="portal-vote-legend">
-                  {CHOICES.map((choice) => {
+                  {CHOICES.map((choice, index) => {
                     const homes = v.tally[choice] ?? 0;
                     return (
                       <li key={choice}>
@@ -125,7 +127,7 @@ export default function AdminVotes() {
                         <span className="portal-vote-legend-label">{CHOICE_LABEL[choice]}</span>
                         {/* the weight is the result, so it leads; the homes follow it */}
                         <span className="portal-vote-legend-value">
-                          {totalShares ? percentOfBuilding(v.shares[choice] ?? 0, totalShares) : null}
+                          {percents ? percents[index] : null}
                           <em>
                             {homes} {homes === 1 ? 'home' : 'homes'}
                           </em>
