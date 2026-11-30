@@ -86,10 +86,6 @@ export default function Profile() {
               <span>Account type</span>
               <strong>Resident</strong>
             </div>
-            <div className="rs-detail-row">
-              <span>Voting</span>
-              <strong>One vote per residence</strong>
-            </div>
           </div>
           <div className="rs-note" style={{ marginTop: 18 }}>
             <IconUser size={15} />

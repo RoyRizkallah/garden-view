@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { api, ApiError, type AdminVote } from '../api';
+import { TOTAL_UNITS } from '../../data/buildingExplorer';
+import { percentOfBuilding, turnoutWords, unweightedWords } from '../voteWords';
 import VoteDonut from '../VoteDonut';
 
+const CHOICES = ['YES', 'NO', 'ABSTAIN'] as const;
 const CHOICE_LABEL: Record<'YES' | 'NO' | 'ABSTAIN', string> = { YES: 'Yes', NO: 'No', ABSTAIN: 'Abstain' };
 const CHOICE_COLOR: Record<'YES' | 'NO' | 'ABSTAIN', string> = {
   YES: 'var(--green)',
@@ -52,6 +55,10 @@ export default function AdminVotes() {
     <div className="portal-page">
       <p className="eyebrow">Votes</p>
       <h1>Manage Building Proposals</h1>
+      <p className="portal-page-lede">
+        A home’s vote counts for its share of the building, the share in the year’s charges sheet. Results are given as a percentage of the
+        whole building, with the number of homes beside it.
+      </p>
 
       <form className="portal-request-panel" onSubmit={handleCreate} style={{ marginBottom: 44 }}>
         <div className="portal-inline-form">
@@ -76,10 +83,13 @@ export default function AdminVotes() {
 
       <div className="portal-vote-list">
         {votes?.map((v) => {
-          const leadChoice = (['YES', 'NO', 'ABSTAIN'] as const).reduce((lead, choice) =>
-            (v.tally[choice] ?? 0) > (v.tally[lead] ?? 0) ? choice : lead,
-          'YES' as 'YES' | 'NO' | 'ABSTAIN');
-          const leadPct = v.totalVotes > 0 ? Math.round(((v.tally[leadChoice] ?? 0) / v.totalVotes) * 100) : 0;
+          // Each answer weighs the shares of the homes that gave it, out of the whole building. Without
+          // the shares (the sheet could not be read) the homes themselves are counted, out of all homes.
+          const totalShares = v.totalShares;
+          const weight = (choice: (typeof CHOICES)[number]) => (totalShares ? (v.shares[choice] ?? 0) : (v.tally[choice] ?? 0));
+          const leadChoice = CHOICES.reduce<(typeof CHOICES)[number]>((lead, choice) => (weight(choice) > weight(lead) ? choice : lead), 'YES');
+          const leads = weight(leadChoice) > 0;
+          const unweighted = unweightedWords(v.unweighted);
 
           return (
             <div key={v.id} className="portal-vote-card">
@@ -99,24 +109,26 @@ export default function AdminVotes() {
               </div>
 
               <div className="portal-vote-result">
+                {/* the ring is the whole building: what has not voted stays empty */}
                 <VoteDonut
-                  segments={(['YES', 'NO', 'ABSTAIN'] as const).map((choice) => ({
-                    value: v.tally[choice] ?? 0,
-                    color: CHOICE_COLOR[choice],
-                  }))}
-                  centerLabel={v.totalVotes > 0 ? `${leadPct}%` : '—'}
-                  centerSub={v.totalVotes > 0 ? CHOICE_LABEL[leadChoice] : 'No votes'}
+                  segments={CHOICES.map((choice) => ({ value: weight(choice), color: CHOICE_COLOR[choice] }))}
+                  whole={totalShares ?? TOTAL_UNITS}
+                  centerLabel={leads ? (totalShares ? percentOfBuilding(weight(leadChoice), totalShares) : String(weight(leadChoice))) : '—'}
+                  centerSub={leads ? CHOICE_LABEL[leadChoice] : v.totalVotes > 0 ? 'No weight' : 'No votes'}
                 />
                 <ul className="portal-vote-legend">
-                  {(['YES', 'NO', 'ABSTAIN'] as const).map((choice) => {
-                    const count = v.tally[choice] ?? 0;
-                    const pct = v.totalVotes > 0 ? Math.round((count / v.totalVotes) * 100) : 0;
+                  {CHOICES.map((choice) => {
+                    const homes = v.tally[choice] ?? 0;
                     return (
                       <li key={choice}>
                         <span className="portal-vote-legend-dot" style={{ background: CHOICE_COLOR[choice] }} />
                         <span className="portal-vote-legend-label">{CHOICE_LABEL[choice]}</span>
+                        {/* the weight is the result, so it leads; the homes follow it */}
                         <span className="portal-vote-legend-value">
-                          {count} <em>{pct}%</em>
+                          {totalShares ? percentOfBuilding(v.shares[choice] ?? 0, totalShares) : null}
+                          <em>
+                            {homes} {homes === 1 ? 'home' : 'homes'}
+                          </em>
                         </span>
                       </li>
                     );
@@ -125,9 +137,10 @@ export default function AdminVotes() {
               </div>
 
               <p className="portal-vote-meta">
-                Closes {new Date(v.closesAt).toLocaleDateString()} · {v.totalVotes} unit
-                {v.totalVotes === 1 ? '' : 's'} voted
+                Closes {new Date(v.closesAt).toLocaleDateString()} · {turnoutWords(v.totalVotes, TOTAL_UNITS, v.sharesVoted, totalShares)}
               </p>
+              {unweighted && <div className="note-card">{unweighted}</div>}
+              {!totalShares && <div className="note-card">The homes’ shares could not be read, so these are counts of homes, not weighted results.</div>}
             </div>
           );
         })}

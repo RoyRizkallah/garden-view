@@ -2,14 +2,16 @@ type Segment = { value: number; color: string };
 
 type VoteDonutProps = {
   segments: Segment[];
+  /** what the whole ring stands for; the segments' sum when not given. With more than their sum, the rest of the ring stays empty. */
+  whole?: number;
   size?: number;
   stroke?: number;
   centerLabel: string;
   centerSub?: string;
 };
 
-export default function VoteDonut({ segments, size = 128, stroke = 16, centerLabel, centerSub }: VoteDonutProps) {
-  const total = segments.reduce((sum, s) => sum + s.value, 0);
+export default function VoteDonut({ segments, whole, size = 128, stroke = 16, centerLabel, centerSub }: VoteDonutProps) {
+  const total = whole ?? segments.reduce((sum, s) => sum + s.value, 0);
   const r = (size - stroke) / 2;
   const circumference = 2 * Math.PI * r;
   let accumulated = 0;
