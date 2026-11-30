@@ -95,7 +95,6 @@ export default function BudgetPanel() {
             <dd>{dollars.format(budget.current)}</dd>
           </div>
         </dl>
-        <p className="fc-year-share">The budget is the same for every home.</p>
       </section>
 
       <div className="fc-split-main">

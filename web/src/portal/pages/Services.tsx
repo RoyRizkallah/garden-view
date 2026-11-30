@@ -64,7 +64,7 @@ export default function Services() {
 
   return (
     <div className="rs-page">
-      <PageHeader title="Plumber or electrician" lede="A trade for work inside your home, arranged with you on WhatsApp." />
+      <PageHeader title="Plumber or electrician" lede="Help with work inside your home, arranged with you on WhatsApp." />
 
       <div className="fc-split is-even">
         <div>
@@ -73,7 +73,7 @@ export default function Services() {
               <IconWhatsapp size={28} />
             </span>
             <div>
-              <h2 id="how-title">Every trade answers on WhatsApp</h2>
+              <h2 id="how-title">Every request is answered on WhatsApp</h2>
               <p className="fc-contact-number">{HOME_SERVICES_WHATSAPP.display}</p>
               <p>
                 Choose what you need below: a chat opens with your name and your apartment already written. The work is

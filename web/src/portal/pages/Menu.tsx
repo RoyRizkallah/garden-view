@@ -28,7 +28,7 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
     rows: [
       { to: '/portal/residence', title: 'My residence', note: 'Your apartment, its plan and parking', icon: IconBuilding, tone: 'green' },
       { to: '/portal/requests', title: 'Report a problem', note: 'Tell the building team what needs fixing', icon: IconClipboard, tone: 'clay' },
-      { to: '/portal/services', title: 'Plumber or electrician', note: 'Call a trade for work inside your home', icon: IconWrench, tone: 'sky' },
+      { to: '/portal/services', title: 'Plumber or electrician', note: 'Ask for help with work inside your home', icon: IconWrench, tone: 'sky' },
       { to: '/portal/sell-rent', title: 'Sell or rent', note: 'Offer your apartment for sale or for rent', icon: IconTag, tone: 'gold' },
     ],
   },

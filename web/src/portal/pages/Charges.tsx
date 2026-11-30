@@ -9,11 +9,11 @@ const money = (value: number) => dollars.format(Math.round(value));
 const day = (iso: string, withYear = false) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 
-const STATUS: Record<LineStatus, { label: string; tone: TagTone }> = {
+/** where a charge stands, once a payment is recorded for the home; before that it carries no tag */
+const STATUS: Record<Exclude<LineStatus, 'NOT_RECORDED'>, { label: string; tone: TagTone }> = {
   PAID: { label: 'Paid', tone: 'paid' },
   PART: { label: 'Part paid', tone: 'part' },
   DUE: { label: 'Not paid', tone: 'due' },
-  NOT_RECORDED: { label: 'Not recorded yet', tone: 'none' },
 };
 
 /**
@@ -114,7 +114,7 @@ export default function Charges() {
                       <h3>{line.label}</h3>
                       <p>{line.from && line.to ? `${day(line.from)} to ${day(line.to, true)}` : line.note}</p>
                     </div>
-                    <StatusTag tone={STATUS[line.status].tone} label={STATUS[line.status].label} />
+                    {line.status !== 'NOT_RECORDED' && <StatusTag tone={STATUS[line.status].tone} label={STATUS[line.status].label} />}
                     <dl className="fc-line-figures">
                       <div>
                         <dt>Amount</dt>

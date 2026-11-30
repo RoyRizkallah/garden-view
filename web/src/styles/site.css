@@ -256,6 +256,21 @@ body:has(> #root > .site) {
   }
 }
 
+/* Resident login in the menu drawer: a white button. The drawer is dark green between 900 and
+   1180px wide and paper below that; green on white reads on both. */
+.site .navbar-drawer-actions .btn-outline,
+.site .navbar-drawer-actions .btn-outline:hover {
+  background: #ffffff;
+  border-color: #ffffff;
+  color: var(--green);
+}
+@media (max-width: 900px) {
+  .site .navbar-drawer-actions .btn-outline,
+  .site .navbar-drawer-actions .btn-outline:hover {
+    border-color: var(--green);
+  }
+}
+
 /* ---------- Hero stats (Residences, About) ---------- */
 .site .hero-stats {
   border-top: 1px solid var(--limestone-2);

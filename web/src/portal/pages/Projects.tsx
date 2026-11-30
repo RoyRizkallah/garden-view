@@ -18,9 +18,10 @@ function stageOf(project: Project): Stage {
 }
 
 /**
- * Works: what has been done on the building, before and after, and what is planned or underway.
- * Two worded buttons at the top choose which of the two lists is shown, so neither sits a long
- * scroll below the other on a phone.
+ * Works: what has been done on the building, before and after. When management has entered works
+ * that are planned or underway, two worded buttons at the top choose between the two lists, so
+ * neither sits a long scroll below the other on a phone; with none entered, there is no such
+ * section and no buttons.
  */
 export default function ProjectsPage() {
   const [projects, setProjects] = useState<Project[] | null>(null);
@@ -41,42 +42,40 @@ export default function ProjectsPage() {
     return list.filter((project) => stageOf(project) === filter);
   }, [projects, filter]);
 
+  const hasPlanned = (projects?.length ?? 0) > 0;
+
   return (
     <div className="rs-page">
-      <PageHeader title="Works on the building" lede="What has been done this year, before and after, and what is planned." />
+      <PageHeader
+        title="Works on the building"
+        lede={hasPlanned ? 'What has been done this year, before and after, and what is planned.' : 'What has been done this year, before and after.'}
+      />
 
-      <div className="fc-choice fc-works-choice" role="group" aria-label="Which works to show">
-        <button type="button" className={view === 'done' ? 'is-on' : undefined} aria-pressed={view === 'done'} onClick={() => setView('done')}>
-          Works done
-        </button>
-        <button type="button" className={view === 'planned' ? 'is-on' : undefined} aria-pressed={view === 'planned'} onClick={() => setView('planned')}>
-          Planned and underway
-        </button>
-      </div>
+      {hasPlanned && (
+        <div className="fc-choice fc-works-choice" role="group" aria-label="Which works to show">
+          <button type="button" className={view === 'done' ? 'is-on' : undefined} aria-pressed={view === 'done'} onClick={() => setView('done')}>
+            Works done
+          </button>
+          <button type="button" className={view === 'planned' ? 'is-on' : undefined} aria-pressed={view === 'planned'} onClick={() => setView('planned')}>
+            Planned and underway
+          </button>
+        </div>
+      )}
 
-      {view === 'done' && <WorksShowcase />}
+      {(view === 'done' || !hasPlanned) && <WorksShowcase />}
 
-      <section aria-labelledby="planned-title" hidden={view !== 'planned'}>
-        <h2 id="planned-title" className="fc-h2">
-          Planned and underway
-        </h2>
+      {error && (
+        <p className="fc-alert" role="alert">
+          {error}
+        </p>
+      )}
 
-        {error && (
-          <p className="fc-alert" role="alert">
-            {error}
-          </p>
-        )}
+      {hasPlanned && (
+        <section aria-labelledby="planned-title" hidden={view !== 'planned'}>
+          <h2 id="planned-title" className="fc-h2">
+            Planned and underway
+          </h2>
 
-        {!projects && !error && <p className="fc-note">Reading the works…</p>}
-
-        {projects && projects.length === 0 && (
-          <div className="fc-empty">
-            <h2>Nothing planned or underway right now</h2>
-            <p>New works appear here with their progress, budget and expected completion, so you can follow them from start to finish.</p>
-          </div>
-        )}
-
-        {projects && projects.length > 0 && (
           <>
             <div className="fc-choice" role="group" aria-label="Which stage to show">
               {FILTERS.map((option) => (
@@ -185,8 +184,8 @@ export default function ProjectsPage() {
               })}
             </div>
           </>
-        )}
-      </section>
+        </section>
+      )}
     </div>
   );
 }

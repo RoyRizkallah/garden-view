@@ -254,7 +254,7 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
       await api.post('/resident/listing-requests', {
         type,
         askingPrice: form.get('askingPrice') ? Number(form.get('askingPrice')) : undefined,
-        availableFrom: form.get('availableFrom') || undefined,
+        availableFrom: type === 'RENT' ? form.get('availableFrom') || undefined : undefined,
         leaseDuration: type === 'RENT' ? form.get('leaseDuration') || undefined : undefined,
         furnished: furnished ?? undefined,
         description: String(form.get('description') ?? '').trim() || undefined,
@@ -359,10 +359,13 @@ function ListingForm({ unitCode, onSubmitted }: { unitCode: string; onSubmitted:
           <span className="fc-hint">Leave it empty to show “price on request”.</span>
         </label>
 
-        <label className="fc-field">
-          <span>Available from</span>
-          <input name="availableFrom" type="date" />
-        </label>
+        {/* when it is free and for how long are questions for a rental; a home for sale has neither */}
+        {type === 'RENT' && (
+          <label className="fc-field">
+            <span>Available from</span>
+            <input name="availableFrom" type="date" />
+          </label>
+        )}
 
         {type === 'RENT' && (
           <label className="fc-field">
