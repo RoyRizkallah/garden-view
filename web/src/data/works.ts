@@ -2,7 +2,8 @@ import media from './works-media.json';
 
 /**
  * Works carried out on the building in 2026, shown to residents before and after (Project Progress).
- * From building management's photo folders "Maintenance works - 1st quarter" and "Works".
+ * From building management's photo folders "Maintenance works - 1st quarter", "Works" and
+ * "Drivers Room".
  * Photos are built by scripts/build_works.py (sources in scripts/works-sources.json) into
  * /images/works/<slug>-640.webp and -1600.webp; each caption says only what the photos show.
  */
@@ -33,6 +34,24 @@ const pair = (base: string, label?: string): WorkPair => ({
 export const workImage = (item: WorkPhoto, width: 640 | 1600) => `/images/works/${item.slug}-${width}.webp`;
 
 export const WORKS: Work[] = [
+  // ---------- staff rooms ----------
+  {
+    id: 'drivers-room',
+    title: 'Drivers’ room refurbishment',
+    place: 'Drivers’ room',
+    summary:
+      'The drivers’ room was refurbished: rewired and repainted, with ceiling lights, air conditioning and lockers, and its bathrooms retiled with new toilets and shower trays.',
+    pairs: [pair('drivers-bathroom', 'Bathroom')],
+    more: [
+      photo('drivers-bathroom-2'),
+      photo('drivers-room'),
+      photo('drivers-corridor'),
+      photo('drivers-lockers'),
+      photo('drivers-kitchenette'),
+      photo('drivers-ceiling'),
+    ],
+  },
+
   // ---------- plant and equipment ----------
   {
     id: 'generator-room-ventilation',

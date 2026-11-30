@@ -1,4 +1,36 @@
 {
+ "drivers-bathroom-before": {
+  "w": 903,
+  "h": 1600
+ },
+ "drivers-bathroom-after": {
+  "w": 960,
+  "h": 1280
+ },
+ "drivers-bathroom-2": {
+  "w": 960,
+  "h": 1280
+ },
+ "drivers-room": {
+  "w": 1280,
+  "h": 960
+ },
+ "drivers-corridor": {
+  "w": 960,
+  "h": 1280
+ },
+ "drivers-lockers": {
+  "w": 960,
+  "h": 1280
+ },
+ "drivers-kitchenette": {
+  "w": 960,
+  "h": 1280
+ },
+ "drivers-ceiling": {
+  "w": 1600,
+  "h": 903
+ },
  "chiller-pumps-before": {
   "w": 1600,
   "h": 1200

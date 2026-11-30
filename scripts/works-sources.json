@@ -2,9 +2,19 @@
   "_comment": "Works photos for the residents' Project Progress page: slug -> source file, relative to the folder passed to build_works.py (the client's 'D:/garden view'). Captions and grouping live in web/src/data/works.ts.",
   "root": {
     "m": "Maintenance works - 1St quater/Maintenance works - 1St quater",
-    "w": "Works/Works"
+    "w": "Works/Works",
+    "d": "Drivers Room"
   },
   "photos": {
+    "drivers-bathroom-before": "d/WhatsApp Image 2026-11-30 at 10.31.32 AM (2).jpeg",
+    "drivers-bathroom-after": "d/WhatsApp Image 2026-11-30 at 10.31.30 AM.jpeg",
+    "drivers-bathroom-2": "d/WhatsApp Image 2026-11-30 at 10.31.31 AM (2).jpeg",
+    "drivers-room": "d/WhatsApp Image 2026-11-30 at 10.31.30 AM (1).jpeg",
+    "drivers-corridor": "d/WhatsApp Image 2026-11-30 at 10.31.31 AM (3).jpeg",
+    "drivers-lockers": "d/WhatsApp Image 2026-11-30 at 10.31.30 AM (2).jpeg",
+    "drivers-kitchenette": "d/WhatsApp Image 2026-11-30 at 10.31.31 AM.jpeg",
+    "drivers-ceiling": "d/WhatsApp Image 2026-11-30 at 10.31.31 AM (5).jpeg",
+
     "chiller-pumps-before": "m/Chiller Pumps Block A/Chiller Pump A 5.jpeg",
     "chiller-pumps-after": "m/Chiller Pumps Block A/Chiller Pump A Neww.jpeg",
     "chiller-pumps-old-motor": "m/Chiller Pumps Block A/Chiller Pump A 2.jpeg",
