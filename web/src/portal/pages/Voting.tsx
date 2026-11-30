@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, ApiError, type VoteSummary, type VoteChoice } from '../api';
 import { TOTAL_UNITS } from '../../data/buildingExplorer';
 import { closesIn } from '../format';
+import { homesWords, percentOfBuilding, turnoutWords, unweightedWords, weightWords } from '../voteWords';
 import PageHeader from '../PageHeader';
 import { MainCard, StatusTag } from '../facade/ui';
 import { IconCheck } from '../../components/Icons';
@@ -20,11 +21,14 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { da
 /**
  * Voting: the decisions put to the owners. Each open proposal is a card with the question, when
  * voting closes, and three worded buttons; a choice is confirmed before it is sent, because a
- * vote is final. Results give how many homes voted each way; a home's vote weighs by its size,
- * which the portal does not hold yet, so no percentage is given as the outcome.
+ * vote is final. A home's vote weighs its share of the building (the share on its charges), so
+ * each answer is given as a percentage of the whole building, with the number of homes beside it.
+ * No verdict is given: the majority a decision needs is not the portal's to say.
  */
 export default function Voting() {
   const [votes, setVotes] = useState<VoteSummary[] | null>(null);
+  /** this home's share of the building, per thousand; null when it is not known */
+  const [myShare, setMyShare] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [castingId, setCastingId] = useState<string | null>(null);
   const [filter, setFilter] = useState<Filter>('All');
@@ -37,8 +41,11 @@ export default function Voting() {
 
   function load() {
     api
-      .get<{ votes: VoteSummary[] }>('/resident/votes')
-      .then((res) => setVotes(res.votes))
+      .get<{ votes: VoteSummary[]; myShare: number | null }>('/resident/votes')
+      .then((res) => {
+        setVotes(res.votes);
+        setMyShare(res.myShare);
+      })
       .catch((err) => setError(err.message));
   }
 
@@ -124,7 +131,7 @@ export default function Voting() {
               {filtered.map((vote) => {
                 const open = vote.status === 'OPEN';
                 const awaiting = open && !vote.myChoice;
-                const total = Math.max(1, vote.totalVotes);
+                const weight = weightWords(myShare, vote.totalShares);
                 const pending = chosen?.voteId === vote.id ? chosen.choice : null;
                 const sending = castingId === vote.id;
 
@@ -159,7 +166,9 @@ export default function Voting() {
                               </button>
                             ))}
                           </div>
-                          <p className="fc-hint">Your home votes once on each proposal. You will be asked to confirm before it is sent.</p>
+                          <p className="fc-hint">
+                            {weight ?? 'Your home votes once on each proposal.'} You will be asked to confirm before it is sent.
+                          </p>
                         </>
                       )}
 
@@ -191,7 +200,8 @@ export default function Voting() {
                         <p className="fc-vote-cast" tabIndex={-1} ref={justCast === vote.id ? focusOnAppear : undefined}>
                           <IconCheck size={22} />
                           <span>
-                            Your home voted <strong>{CHOICE_LABEL[vote.myChoice]}</strong>.
+                            Your home voted <strong>{CHOICE_LABEL[vote.myChoice]}</strong>
+                            {myShare !== null && vote.totalShares ? `, with ${percentOfBuilding(myShare, vote.totalShares)} of the building` : ''}.
                           </span>
                         </p>
                       )}
@@ -199,26 +209,30 @@ export default function Voting() {
                       {!awaiting && !vote.myChoice && <p className="fc-vote-cast is-closed">Voting has closed. Your home did not vote.</p>}
                     </div>
 
-                    <p className="fc-steps-title">
-                      {vote.totalVotes} of {TOTAL_UNITS} homes have voted
-                    </p>
+                    <p className="fc-steps-title">{turnoutWords(vote.totalVotes, TOTAL_UNITS, vote.sharesVoted, vote.totalShares)}</p>
                     <div className="fc-tallies">
                       {CHOICES.map((choice) => {
-                        const count = vote.tally[choice] ?? 0;
-                        const share = Math.round((count / total) * 100);
+                        const homes = vote.tally[choice] ?? 0;
+                        const shares = vote.shares[choice] ?? 0;
+                        // the bar is the answer's part of the whole building; of all the homes when the shares are not known
+                        const part = vote.totalShares ? shares / vote.totalShares : homes / TOTAL_UNITS;
                         return (
                           <div key={choice} className="fc-tally">
                             <span className="fc-tally-label">{CHOICE_LABEL[choice]}</span>
+                            {vote.totalShares ? <strong className="fc-tally-percent">{percentOfBuilding(shares, vote.totalShares)}</strong> : null}
                             <span className="fc-tally-bar" aria-hidden="true">
-                              <span className={`is-${choice.toLowerCase()}`} style={{ width: `${share}%` }} />
+                              <span className={`is-${choice.toLowerCase()}`} style={{ width: `${part * 100}%` }} />
                             </span>
-                            <span className="fc-tally-value">
-                              {count} {count === 1 ? 'home' : 'homes'}
-                            </span>
+                            <span className="fc-tally-value">{homesWords(homes)}</span>
                           </div>
                         );
                       })}
                     </div>
+                    {vote.totalShares ? (
+                      <p className="fc-hint">
+                        Percentages are of the whole building: a home’s vote counts for its share. {unweightedWords(vote.unweighted)}
+                      </p>
+                    ) : null}
                   </article>
                 );
               })}

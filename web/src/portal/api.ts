@@ -129,14 +129,26 @@ export type Project = {
 };
 
 export type VoteChoice = 'YES' | 'NO' | 'ABSTAIN';
-export type VoteSummary = {
+/** How a proposal's ballots add up. A home's vote weighs its share of the building, so the shares are added up as well as the homes. */
+export type VoteResult = {
+  /** homes that voted each way */
+  tally: Record<string, number>;
+  /** homes that voted */
+  totalVotes: number;
+  /** the shares (per thousand) of the homes that voted each way, added up */
+  shares: Record<string, number>;
+  sharesVoted: number;
+  /** every home's share added up, which the shares above are a part of; null when the shares cannot be read */
+  totalShares: number | null;
+  /** homes that voted and have no share, so their ballot adds no weight */
+  unweighted: number;
+};
+export type VoteSummary = VoteResult & {
   id: string;
   title: string;
   description: string | null;
   status: 'OPEN' | 'CLOSED';
   closesAt: string;
-  tally: Record<string, number>;
-  totalVotes: number;
   myChoice: VoteChoice | null;
 };
 
@@ -225,14 +237,12 @@ export type AdminOverview = {
   closingVotes: { id: string; title: string; closesAt: string; responses: number }[];
 };
 
-export type AdminVote = {
+export type AdminVote = VoteResult & {
   id: string;
   title: string;
   description: string | null;
   status: 'OPEN' | 'CLOSED';
   closesAt: string;
-  tally: Record<string, number>;
-  totalVotes: number;
 };
 
 export type AdminRequest = {
