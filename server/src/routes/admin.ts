@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
+import { publicationError, publicationSchema } from '../balances';
 import { YEAR, chargesFor, statementFor } from '../installments';
 import { tallyResponses, unitShares } from '../voteShares';
 
@@ -638,6 +639,56 @@ adminRouter.delete('/payments/:id', async (req, res) => {
     return;
   }
   res.status(204).end();
+});
+
+// ---------- Due payments ----------
+// What every home still has to pay, from management's balance sheets. The whole list is published
+// again every week; each owner sees their own home's.
+adminRouter.get('/balances', async (_req, res) => {
+  const units = await prisma.unit.findMany({ select: { id: true, block: true, number: true, ownerName: true, balance: true } });
+  const latest = units.map((unit) => unit.balance).find((balance) => balance !== null);
+  res.json({
+    asOf: latest?.asOf.toISOString().slice(0, 10) ?? null,
+    publishedBy: latest?.publishedBy ?? null,
+    homes: units.map(({ id, block, number, ownerName, balance }) => ({
+      unitId: id,
+      block,
+      number,
+      ownerName,
+      balance: balance && {
+        maintenance: balance.maintenance,
+        fuel: balance.fuel,
+        fuelAdditional: balance.fuelAdditional,
+        fuelAdvance: balance.fuelAdvance,
+      },
+    })),
+  });
+});
+
+adminRouter.put('/balances', async (req, res) => {
+  const parsed = publicationSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Give the date, and an amount of 0 or more for every home' });
+    return;
+  }
+  const { asOf, balances } = parsed.data;
+  const units = await prisma.unit.findMany({ select: { id: true } });
+  const problem = publicationError(
+    balances.map((balance) => balance.unitId),
+    units.map((unit) => unit.id),
+  );
+  if (problem) {
+    res.status(400).json({ error: problem });
+    return;
+  }
+  const admin = await prisma.account.findUnique({ where: { id: req.user!.accountId }, select: { name: true } });
+  const published = { asOf: new Date(`${asOf}T12:00:00Z`), publishedBy: admin?.name ?? null };
+  // the list replaces the one before it as a whole: all of it is published, or none of it
+  await prisma.$transaction([
+    prisma.balance.deleteMany(),
+    prisma.balance.createMany({ data: balances.map((balance) => ({ ...balance, ...published })) }),
+  ]);
+  res.json({ ok: true, homes: balances.length });
 });
 
 // ---------- Charges ----------

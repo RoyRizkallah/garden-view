@@ -98,6 +98,7 @@ model Unit {
   account         Account?
   charges         Charge[]
   payments        Payment[]
+  balance         Balance?
   requests        Request[]
   bookings        AmenityBooking[]
   listingRequests ListingRequest[]
@@ -191,6 +192,25 @@ model Payment {
   createdAt  DateTime @default(now())
 
   @@index([unitId])
+}
+
+/// what a home still has to pay, as management's latest balance sheets give it; the whole list is
+/// published again every week
+model Balance {
+  unitId         String   @id
+  unit           Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  /// operation and maintenance, to date
+  maintenance    Float
+  fuel           Float
+  /// what is left of the additional fuel budget
+  fuelAdditional Float
+  /// asked in advance for fuel 9/10; not part of the balance due
+  fuelAdvance    Float
+  /// the day the amounts stand at
+  asOf           DateTime
+  /// who published it (the admin's name)
+  publishedBy    String?
+  createdAt      DateTime @default(now())
 }
 
 model Charge {

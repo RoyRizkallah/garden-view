@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
+import { dueBalance } from '../balances';
 import { budgetSummary } from '../budget';
 import { YEAR, chargesFor, statementFor } from '../installments';
 import {
@@ -96,8 +97,8 @@ residentRouter.get('/charges', async (req, res) => {
   res.json({ charges });
 });
 
-// this home's charges for the year (from management's sheets) and its statement: what it has paid
-// towards each, and what is left
+// this home's charges for the year (from management's sheets), its statement (what it has paid
+// towards each, and what is left) and its balance: what it still has to pay, as last published
 residentRouter.get('/installments', async (req, res) => {
   const unitId = await getUnitId(req.user!.accountId);
   const unit = unitId ? await prisma.unit.findUnique({ where: { id: unitId }, select: { id: true, block: true, number: true } }) : null;
@@ -105,13 +106,15 @@ residentRouter.get('/installments', async (req, res) => {
     res.status(400).json({ error: 'No unit linked to this account' });
     return;
   }
+  const row = await prisma.balance.findUnique({ where: { unitId: unit.id } });
+  const balance = row ? dueBalance(row) : null;
   const charges = chargesFor(unit.block, unit.number);
   if (!charges) {
-    res.json({ charges: null, statement: null });
+    res.json({ charges: null, statement: null, balance });
     return;
   }
   const payments = await prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } });
-  res.json({ charges, statement: statementFor(charges, payments) });
+  res.json({ charges, statement: statementFor(charges, payments), balance });
 });
 
 residentRouter.get('/projects', async (_req, res) => {
