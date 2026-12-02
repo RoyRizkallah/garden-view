@@ -25,11 +25,17 @@ fuel budget, and an advance for fuel 9/10.
 - **Total due = maintenance + fuel + additional fuel**, the sum the sheets print as "Balance Due".
   The **advance for fuel 9/10** is outside that sum on the sheet, so it is shown on its own line and
   not added. Roy was told so and gave the go-ahead on it, 2 December 2026.
-- **A home's balance is the one answer to "what is left".** Balances go further back than this year,
-  so they need not equal this year's charges less the payments recorded. Where a balance is
-  published the page does not also show the "left to pay", "paid" and "no payment is recorded"
-  figures worked out from recorded payments; this year's charges stay as amounts, and the payments
-  received stay listed when there are any.
+- **What was paid is worked out from what is left** (Roy, 2 December 2026: "you should know from what
+  is rest"). Where a balance is published, paid = charged - left, for each of the year's charges:
+  - Money pays the oldest charge first, so what is left of the maintenance is put on the latest
+    installment, then on the one before. Additional fuel is its own charge.
+  - What is left beyond the year's charges is never a negative payment. It is kept apart and named
+    ("not part of the 2026 charges"), since the sheets do not say what it is for.
+  - Fuel and its advance have no paid figure: no sheet gives what was charged for them.
+  - Payments recorded one by one stay listed and change no figure until the next publication.
+  - Management's payments board shows the same figures as the owners.
+  - The sheet writes installments in whole dollars, which can miss the year's maintenance by one;
+    that dollar is neither a payment nor a debt.
 - **Publishing replaces the whole list**, so no home is left showing an older date than the others.
 - A home with no balance published sees the page as before, with the weekly note at the top.
 - A list is published only when every amount of every home is written, with the date chosen each
@@ -38,6 +44,7 @@ fuel budget, and an advance for fuel 9/10.
 
 ## Must not happen
 
-- Two different amounts left to pay on one page.
+- Two different amounts left to pay on one page with nothing saying how they differ.
+- A home told it has paid all of something while a dollar of it is left.
 - A balance, a name or a total in the repository, its tests or its documents.
 - A row of a pasted list dropped in silence.

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { api, type LineStatus, type ResidentCharges } from '../api';
+import { api, type LineStatus, type ResidentCharges, type Statement } from '../api';
 import PageHeader from '../PageHeader';
+import { dueMadeOf, paidPercent } from '../facade/chargesCard';
 import { BigRow, StatusTag, type TagTone } from '../facade/ui';
 import { IconClock, IconPieChart } from '../../components/Icons';
 
@@ -11,21 +12,49 @@ const longDay = (iso: string) =>
 const day = (iso: string, withYear = false) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 
-/** where a charge stands, once a payment is recorded for the home; before that it carries no tag */
+/** where a charge stands, once what the home has paid is known; before that it carries no tag */
 const STATUS: Record<Exclude<LineStatus, 'NOT_RECORDED'>, { label: string; tone: TagTone }> = {
   PAID: { label: 'Paid', tone: 'paid' },
   PART: { label: 'Part paid', tone: 'part' },
   DUE: { label: 'Not paid', tone: 'due' },
 };
 
+/** how much of the year the home has paid: a bar, and the two figures */
+function PaidOfYear({ statement }: { statement: Statement }) {
+  const share = paidPercent(statement);
+  return (
+    <div className="fc-paid">
+      <div className="fc-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={share} aria-label="Paid so far">
+        <span style={{ width: `${share}%` }} />
+      </div>
+      <p className="fc-maincard-note">
+        {statement.balance <= 0
+          ? `You have paid all your ${statement.year} charges. Thank you.`
+          : `You have paid ${share}% of your ${statement.year} charges.`}
+      </p>
+      <dl className="fc-year-figures">
+        <div>
+          <dt>Total for {statement.year}</dt>
+          <dd>{money(statement.due)}</dd>
+        </div>
+        <div>
+          <dt>You have paid</dt>
+          <dd>{money(statement.paid)}</dd>
+        </div>
+      </dl>
+    </div>
+  );
+}
+
 /**
- * My charges: what the home still has to pay (its balance, which management publishes every week),
- * then the year's statement, charge by charge (the two installments and any additional charge),
- * and the payments received. Amounts come from management's sheets.
- * The balance is the one answer to "what is left": it goes further back than this year, so beside
- * it nothing worked out from the recorded payments is shown as paid or left to pay. A home with no
- * balance published keeps the statement as recorded payments make it; until management records a
- * payment for the home, nothing of its is shown as paid or unpaid.
+ * My charges: what the home still has to pay (its balance, which management publishes every week)
+ * and what it has paid of the year, then the year's statement, charge by charge (the two
+ * installments and any additional charge), and the payments received. Amounts come from
+ * management's sheets.
+ * Where a balance is published, the server works out what was paid from what is left. The balance
+ * holds more than the year's charges (fuel, an older debt): the page says so where it does. A
+ * home with no balance published keeps the statement as recorded payments make it; until management
+ * records a payment for the home, nothing of its is shown as paid or unpaid.
  */
 export default function Charges() {
   const [data, setData] = useState<ResidentCharges | undefined>(undefined);
@@ -41,13 +70,12 @@ export default function Charges() {
   const charges = data?.charges;
   const statement = data?.statement;
   const balance = data?.balance;
-  // what was paid and what is left, worked out from the recorded payments: only where no balance says it
-  const showPaid = Boolean(statement?.recorded && !balance);
-  const paidShare = statement && statement.due > 0 ? Math.min(100, Math.round((statement.paid / statement.due) * 100)) : 0;
+  const showPaid = Boolean(statement?.recorded);
+  const madeOf = balance && statement ? dueMadeOf(balance, statement) : null;
 
   return (
     <div className="rs-page fc-charges">
-      <PageHeader title="My charges" lede="What your home has to pay, and what it is charged this year." />
+      <PageHeader title="My charges" lede="What your home has to pay, and what it has paid this year." />
 
       {error && (
         <p className="fc-alert" role="alert">
@@ -92,7 +120,7 @@ export default function Charges() {
                   ))}
                 </dl>
               ) : (
-                <p className="fc-maincard-note">Nothing is due.{balance.advance > 0 ? '' : ' Thank you.'}</p>
+                <p className="fc-maincard-note">Nothing is due.{balance.advance > 0 || statement ? '' : ' Thank you.'}</p>
               )}
               {balance.advance > 0 && (
                 <>
@@ -105,6 +133,7 @@ export default function Charges() {
                   <p className="fc-due-apart-note">Asked in advance, and not counted in the amount above.</p>
                 </>
               )}
+              {statement?.recorded && <PaidOfYear statement={statement} />}
               {charges && <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>}
             </section>
           )}
@@ -116,31 +145,7 @@ export default function Charges() {
                 <>
                   <p className="fc-maincard-label">Left to pay</p>
                   <p className="fc-maincard-figure">{money(statement.balance)}</p>
-                  <div
-                    className="fc-progress"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={paidShare}
-                    aria-label="Paid so far"
-                  >
-                    <span style={{ width: `${paidShare}%` }} />
-                  </div>
-                  <p className="fc-maincard-note">
-                    {statement.balance <= 0
-                      ? `Nothing left to pay for ${statement.year}. Thank you.`
-                      : `You have paid ${paidShare}% of the year.`}
-                  </p>
-                  <dl className="fc-year-figures">
-                    <div>
-                      <dt>Total for {statement.year}</dt>
-                      <dd>{money(statement.due)}</dd>
-                    </div>
-                    <div>
-                      <dt>You have paid</dt>
-                      <dd>{money(statement.paid)}</dd>
-                    </div>
-                  </dl>
+                  <PaidOfYear statement={statement} />
                 </>
               ) : (
                 <>
@@ -159,7 +164,7 @@ export default function Charges() {
             <div className="fc-split-main">
               <section aria-labelledby="statement-title">
                 <h2 id="statement-title" className="fc-h2">
-                  {balance ? `Your charges for ${statement.year}` : `Your ${statement.year} statement`}
+                  Your {statement.year} statement
                 </h2>
                 <div className={showPaid ? 'fc-lines' : 'fc-lines is-amounts'}>
                   {statement.lines.map((line) => (
@@ -213,6 +218,7 @@ export default function Charges() {
                     </dl>
                   </article>
                 </div>
+                {madeOf && <p className="fc-made-of">{madeOf}</p>}
               </section>
 
               {/* with a balance published, an empty list would read as if nothing had ever been paid */}
@@ -221,6 +227,7 @@ export default function Charges() {
                   <h2 id="payments-title" className="fc-h2">
                     Payments received
                   </h2>
+                  {balance && <p className="fc-note">These are the payments recorded one by one. There may be others.</p>}
                   {statement.payments.length === 0 ? (
                     <p className="fc-note">No payments recorded yet.</p>
                   ) : (

@@ -3,11 +3,14 @@ import { api, ApiError, type AdminPaymentsHome, type StatementLine } from '../ap
 import { IconChevronRight, IconSearch } from '../../components/Icons';
 
 // Payments towards the year's charges: every home, what it owes for each line (the two
-// installments, the additional fuel), what it has paid and what is left. Management records a
-// payment when the money is received; the resident's Charges page shows the same statement.
+// installments, the additional fuel), what it has paid and what is left. Where due payments are
+// published, what was paid is worked out from what is left; before that, from the payments
+// management records. The resident's Charges page shows the same statement.
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money = (value: number) => dollars.format(Math.round(value));
+const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const today = () => new Date().toISOString().slice(0, 10);
 const METHODS = ['Bank transfer', 'Cash', 'Cheque', 'Other'];
 const FILTERS = ['All', 'Still owing', 'Paid in full'] as const;
@@ -27,8 +30,10 @@ function LineCell({ line }: { line: StatementLine | undefined }) {
   );
 }
 
-export default function PaymentsBoard() {
+/** @param published counts the due payments published meanwhile: the figures are read again after each */
+export default function PaymentsBoard({ published }: { published: number }) {
   const [year, setYear] = useState<number | null>(null);
+  const [asOf, setAsOf] = useState<string | null>(null);
   const [homes, setHomes] = useState<AdminPaymentsHome[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -37,14 +42,15 @@ export default function PaymentsBoard() {
 
   function load() {
     api
-      .get<{ year: number; homes: AdminPaymentsHome[] }>('/admin/payments')
+      .get<{ year: number; asOf: string | null; homes: AdminPaymentsHome[] }>('/admin/payments')
       .then((res) => {
         setYear(res.year);
+        setAsOf(res.asOf);
         setHomes(res.homes.sort(byHome));
       })
       .catch((err) => setError(err.message));
   }
-  useEffect(load, []);
+  useEffect(load, [published]);
 
   const totals = useMemo(() => {
     const list = homes ?? [];
@@ -78,8 +84,9 @@ export default function PaymentsBoard() {
           <p className="ad-label">Payments {year}</p>
           <h2 id="payments-title">Who has paid what</h2>
           <p className="pay-lede">
-            Record a payment when it is received; the owner sees it on their Charges page at once. What is left to pay there is the due payment
-            published above.
+            {asOf
+              ? `What each home has paid of its ${year} charges is worked out from the due payments published above (${longDay(asOf)}). A payment recorded here is listed for the owner at once; these figures follow with the next due payments. Fuel, and anything due beyond the ${year} charges, are not in them.`
+              : 'Record a payment when it is received; the owner sees it on their Charges page at once.'}
           </p>
         </div>
         <div className="pay-totals">
@@ -90,7 +97,7 @@ export default function PaymentsBoard() {
             Received <strong>{money(totals.paid)}</strong>
           </span>
           <span className="is-left">
-            Outstanding <strong>{money(totals.left)}</strong>
+            Left for {year} <strong>{money(totals.left)}</strong>
           </span>
           <span>
             Paid in full{' '}

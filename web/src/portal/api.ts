@@ -87,8 +87,10 @@ export type Statement = {
   due: number;
   paid: number;
   balance: number;
-  /** management has started recording payments; until then nothing is called unpaid */
+  /** what the home has paid is known, from its balance or its recorded payments; until then nothing is called unpaid */
   recorded: boolean;
+  /** still due beyond what the year was charged, such as an older debt; only a balance tells it */
+  beyond: number;
   payments: StatementPayment[];
 };
 /** what a home still has to pay, as management last published it (every week) */

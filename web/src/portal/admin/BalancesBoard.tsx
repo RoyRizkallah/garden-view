@@ -22,7 +22,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Bei
 const longDay = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
-export default function BalancesBoard() {
+export default function BalancesBoard({ onPublished }: { onPublished: () => void }) {
   const [data, setData] = useState<AdminBalances | null>(null);
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   // chosen each time: neither today nor the last date is right for every list
@@ -84,6 +84,7 @@ export default function BalancesBoard() {
       setPasteResult(null);
       setAsOf('');
       load();
+      onPublished();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Could not publish the due payments.');
     } finally {

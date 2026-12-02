@@ -19,11 +19,44 @@ const money = (value: number) => dollars.format(Math.round(value));
 const longDay = (iso: string) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** what was paid of the year, in words */
+const paidWords = (statement: Statement) =>
+  statement.balance <= 0
+    ? `You have paid all ${money(statement.due)} for ${statement.year}.`
+    : `You have paid ${money(statement.paid)} of ${money(statement.due)} for ${statement.year}.`;
+
+/** how much of the year is paid, in whole percents: 100 only when nothing is left, 0 only when nothing was paid */
+export function paidPercent(statement: { due: number; paid: number; balance: number }): number {
+  if (statement.balance <= 0) return 100;
+  if (statement.paid <= 0) return 0;
+  return Math.min(99, Math.max(1, Math.round((statement.paid / statement.due) * 100)));
+}
+
+/**
+ * How the amount due is made of what is left for the year and of what is not the year's (fuel, an
+ * older debt), so that the two amounts are never read as two answers; null when they are one.
+ */
+export function dueMadeOf(
+  balance: { total: number; lines: { id: string; amount: number }[] },
+  statement: { year: number; balance: number; beyond: number },
+): string | null {
+  const fuel = balance.lines.find((line) => line.id === 'fuel')?.amount ?? 0;
+  if (fuel <= 0 && statement.beyond <= 0) return null;
+  const parts = [
+    { amount: statement.balance, what: `left for ${statement.year}` },
+    { amount: fuel, what: 'for fuel' },
+    { amount: statement.beyond, what: `not part of the ${statement.year} charges` },
+  ].filter((part) => part.amount > 0);
+  const said = parts.length === 1 ? [parts[0].what] : parts.map((part) => `${money(part.amount)} ${part.what}`);
+  const last = said.pop();
+  return `Your due payment of ${money(balance.total)} is ${said.length > 0 ? `${said.join(', ')} and ` : ''}${last}.`;
+}
+
 /**
  * @param charges the home's charges for the year; `null` when management has not published them,
  *   `'failed'` when they could not be read, `undefined` while loading
- * @param statement what was paid towards them; it counts only once management has recorded a
- *   payment for this home (`recorded`)
+ * @param statement what was paid towards them; it counts only once that is known for this home
+ *   (`recorded`), from its balance or from a payment management recorded
  * @param thisYear the year to name while nothing is known yet
  * @param balance what the home still has to pay, as management last published it; when there is
  *   one, it is the amount given
@@ -48,13 +81,12 @@ export function chargesCard(
   if (balance) {
     const when = longDay(balance.asOf);
     const advance = balance.advance > 0 ? `A fuel advance of ${money(balance.advance)} is asked as well.` : '';
-    const stands = balance.total > 0 ? `As of ${when}. Updated every week.` : `Nothing is due as of ${when}.${advance ? '' : ' Thank you.'}`;
-    return {
-      label: 'Due payment',
-      figure: money(balance.total),
-      inWords: false,
-      note: advance ? `${stands} ${advance}` : stands,
-    };
+    const paid = statement?.recorded ? paidWords(statement) : '';
+    const note =
+      balance.total > 0
+        ? [`As of ${when}.`, paid || 'Updated every week.', advance]
+        : [`Nothing is due as of ${when}.`, paid, advance || 'Thank you.'];
+    return { label: 'Due payment', figure: money(balance.total), inWords: false, note: note.filter(Boolean).join(' ') };
   }
   if (charges === null) {
     return {

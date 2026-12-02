@@ -13,6 +13,7 @@ export default function AdminCharges() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const [openPeriods, setOpenPeriods] = useState<Set<string>>(new Set());
+  const [published, setPublished] = useState(0);
 
   function load() {
     api
@@ -89,9 +90,9 @@ export default function AdminCharges() {
         from the installments and fuel sheets.
       </p>
 
-      <BalancesBoard />
+      <BalancesBoard onPublished={() => setPublished((count) => count + 1)} />
 
-      <PaymentsBoard />
+      <PaymentsBoard published={published} />
 
       <h2 className="pay-older-title">Other charges by period</h2>
       <p className="portal-page-lede">

@@ -1612,6 +1612,21 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+/* what was paid of the year, apart from what is due above it */
+.fc-due-lines ~ .fc-paid,
+.fc-maincard-note + .fc-paid {
+  margin-top: 20px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(251, 243, 225, 0.22);
+}
+
+.fc-due-lines ~ .fc-paid .fc-year-figures,
+.fc-maincard-note + .fc-paid .fc-year-figures {
+  margin-top: 12px;
+  padding-top: 0;
+  border-top: 0;
+}
+
 .fc-year-figures {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1714,6 +1729,14 @@
 .fc-line.is-total {
   border-color: var(--fc-deep);
   border-width: 2px;
+}
+
+/* how the due payment is made, where it holds more than the year's charges */
+.fc-made-of {
+  margin: 12px 0 0;
+  color: var(--fc-ink);
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .fc-payments {

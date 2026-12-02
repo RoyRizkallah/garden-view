@@ -6,6 +6,7 @@
 // Either may be a sealed .seed copy when the server has RESIDENTS_SEED_KEY. A resident is only ever
 // given the rows for their own home. What a home has paid is recorded by management as Payment
 // rows, each naming the line it pays (see statementFor).
+import type { BalanceAmounts } from './balances';
 import { loadDataJson } from './sealed';
 
 export type Installment = { id: string; label: string; from: string; to: string; amount: number };
@@ -102,42 +103,32 @@ export type Statement = {
   due: number;
   paid: number;
   balance: number;
-  /** management has recorded a payment for this home: until then nothing of its is called unpaid */
+  /** what the home has paid is known: until then nothing of its is called unpaid */
   recorded: boolean;
+  /** still due beyond what the year was charged, such as an older debt; only a balance tells it */
+  beyond: number;
   payments: Array<{ id: string; line: string; lineLabel: string; amount: number; paidOn: string; method: string | null; note: string | null }>;
 };
 
 const cents = (value: number) => Math.round(value * 100) / 100;
 
-/**
- * A home's statement for the year: each line's amount, what has been paid towards it and what is
- * left, the totals, and the payments themselves, newest first.
- *
- * `recorded` says whether this home's payments are on record. By default it is true once the
- * home has a payment: until then no line of its is called due, it is "not recorded", so a home
- * that has paid is never shown as owing merely because management has entered other homes first.
- * Management's own board passes true: there, a home with nothing entered does read as not paid.
- */
-export function statementFor(charges: HomeCharges, payments: PaymentRecord[], recorded = payments.length > 0): Statement {
-  const lines = [
-    ...charges.installments.map(({ id, label, from, to, amount }) => ({ id, label, from, to, amount })),
-    ...charges.extras.map(({ id, label, note, amount }) => ({ id, label, note, amount })),
-  ].map((line): StatementLine => {
-    const paid = cents(payments.filter((payment) => payment.line === line.id).reduce((sum, payment) => sum + payment.amount, 0));
-    const balance = cents(Math.max(0, line.amount - paid));
-    const status: LineStatus = !recorded ? 'NOT_RECORDED' : balance <= 0 ? 'PAID' : paid > 0 ? 'PART' : 'DUE';
-    return { ...line, paid, balance, status };
-  });
+const linesOf = (charges: HomeCharges) => [
+  ...charges.installments.map(({ id, label, from, to, amount }) => ({ id, label, from, to, amount })),
+  ...charges.extras.map(({ id, label, note, amount }) => ({ id, label, note, amount })),
+];
+
+/** the statement its lines add up to, with the payments newest first */
+function statementOf(year: number, lines: StatementLine[], payments: PaymentRecord[], recorded: boolean, beyond: number): Statement {
   const labelOf = new Map(lines.map((line) => [line.id, line.label]));
-  const due = cents(lines.reduce((sum, line) => sum + line.amount, 0));
-  const paid = cents(lines.reduce((sum, line) => sum + line.paid, 0));
+  const total = (pick: (line: StatementLine) => number) => cents(lines.reduce((sum, line) => sum + pick(line), 0));
   return {
-    year: charges.year,
+    year,
     lines,
-    due,
-    paid,
-    balance: cents(lines.reduce((sum, line) => sum + line.balance, 0)),
+    due: total((line) => line.amount),
+    paid: total((line) => line.paid),
+    balance: total((line) => line.balance),
     recorded,
+    beyond,
     payments: [...payments]
       .sort((a, b) => b.paidOn.getTime() - a.paidOn.getTime())
       .map((payment) => ({
@@ -150,4 +141,52 @@ export function statementFor(charges: HomeCharges, payments: PaymentRecord[], re
         note: payment.note,
       })),
   };
+}
+
+/**
+ * A home's statement for the year: each line's amount, what has been paid towards it and what is
+ * left, the totals, and the payments themselves, newest first.
+ *
+ * `recorded` says whether this home's payments are on record. By default it is true once the
+ * home has a payment: until then no line of its is called due, it is "not recorded", so a home
+ * that has paid is never shown as owing merely because management has entered other homes first.
+ * Management's own board passes true: there, a home with nothing entered does read as not paid.
+ */
+export function statementFor(charges: HomeCharges, payments: PaymentRecord[], recorded = payments.length > 0): Statement {
+  const lines = linesOf(charges).map((line): StatementLine => {
+    const paid = cents(payments.filter((payment) => payment.line === line.id).reduce((sum, payment) => sum + payment.amount, 0));
+    const balance = cents(Math.max(0, line.amount - paid));
+    const status: LineStatus = !recorded ? 'NOT_RECORDED' : balance <= 0 ? 'PAID' : paid > 0 ? 'PART' : 'DUE';
+    return { ...line, paid, balance, status };
+  });
+  return statementOf(charges.year, lines, payments, recorded, 0);
+}
+
+/**
+ * The same statement worked out from what management's balance says is left: what is not left was
+ * paid. Money pays the oldest charge first, so what is left of the maintenance is of the latest
+ * installment; what is left beyond the year's charges is apart (`beyond`). Fuel and its advance
+ * are no part of it: no sheet gives what was charged for them, so what was paid is not known.
+ */
+export function statementFromBalance(charges: HomeCharges, balance: BalanceAmounts, payments: PaymentRecord[]): Statement {
+  // the sheet writes each installment in whole dollars, so together they can miss the year's maintenance by one
+  const rounding = Math.abs(charges.maintenance - charges.installments.reduce((sum, item) => sum + item.amount, 0));
+  const leftOn = new Map<string, number>();
+  let left = balance.maintenance;
+  for (const item of [...charges.installments].reverse()) {
+    if (Math.abs(left - item.amount) <= rounding) left = item.amount;
+    const here = Math.min(left, item.amount);
+    leftOn.set(item.id, here);
+    left -= here;
+  }
+  const fuel = charges.extras.find((extra) => extra.id === LINES.fuel);
+  if (fuel) leftOn.set(fuel.id, Math.min(balance.fuelAdditional, fuel.amount));
+
+  const lines = linesOf(charges).map((line): StatementLine => {
+    const owed = cents(leftOn.get(line.id) ?? 0);
+    const paid = cents(line.amount - owed);
+    return { ...line, paid, balance: owed, status: owed <= 0 ? 'PAID' : paid > 0 ? 'PART' : 'DUE' };
+  });
+  const beyond = cents(balance.maintenance + balance.fuelAdditional - lines.reduce((sum, line) => sum + line.balance, 0));
+  return statementOf(charges.year, lines, payments, true, beyond > rounding ? beyond : 0);
 }
