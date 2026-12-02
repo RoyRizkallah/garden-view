@@ -6,7 +6,7 @@
 // Either may be a sealed .seed copy when the server has RESIDENTS_SEED_KEY. A resident is only ever
 // given the rows for their own home. What a home has paid is recorded by management as Payment
 // rows, each naming the line it pays (see statementFor).
-import type { BalanceAmounts } from './balances';
+import type { BalanceAmounts, BalanceRow } from './balances';
 import { loadDataJson } from './sealed';
 
 export type Installment = { id: string; label: string; from: string; to: string; amount: number };
@@ -169,12 +169,15 @@ export function statementFor(charges: HomeCharges, payments: PaymentRecord[], re
  * are no part of it: no sheet gives what was charged for them, so what was paid is not known.
  */
 export function statementFromBalance(charges: HomeCharges, balance: BalanceAmounts, payments: PaymentRecord[]): Statement {
-  // the sheet writes each installment in whole dollars, so together they can miss the year's maintenance by one
-  const rounding = Math.abs(charges.maintenance - charges.installments.reduce((sum, item) => sum + item.amount, 0));
+  // the sheet writes each installment in whole dollars, and together they can miss the year by one:
+  // the last is what the others leave of it, so that the lines add up to the year and to the balance
+  const last = charges.installments.length - 1;
+  const others = charges.installments.slice(0, last).reduce((sum, item) => sum + item.amount, 0);
+  const installments = charges.installments.map((item, i) => (i === last ? { ...item, amount: cents(charges.maintenance - others) } : item));
+
   const leftOn = new Map<string, number>();
   let left = balance.maintenance;
-  for (const item of [...charges.installments].reverse()) {
-    if (Math.abs(left - item.amount) <= rounding) left = item.amount;
+  for (const item of [...installments].reverse()) {
     const here = Math.min(left, item.amount);
     leftOn.set(item.id, here);
     left -= here;
@@ -182,11 +185,21 @@ export function statementFromBalance(charges: HomeCharges, balance: BalanceAmoun
   const fuel = charges.extras.find((extra) => extra.id === LINES.fuel);
   if (fuel) leftOn.set(fuel.id, Math.min(balance.fuelAdditional, fuel.amount));
 
-  const lines = linesOf(charges).map((line): StatementLine => {
+  const lines = linesOf({ ...charges, installments }).map((line): StatementLine => {
     const owed = cents(leftOn.get(line.id) ?? 0);
     const paid = cents(line.amount - owed);
     return { ...line, paid, balance: owed, status: owed <= 0 ? 'PAID' : paid > 0 ? 'PART' : 'DUE' };
   });
   const beyond = cents(balance.maintenance + balance.fuelAdditional - lines.reduce((sum, line) => sum + line.balance, 0));
-  return statementOf(charges.year, lines, payments, true, beyond > rounding ? beyond : 0);
+  return statementOf(charges.year, lines, payments, true, beyond);
+}
+
+/**
+ * A home's statement as its balance tells it or, with none published, as its recorded payments do.
+ * A balance of another year holds that year's charges too: it does not tell what was paid for this
+ * one, so nothing is called paid or unpaid.
+ */
+export function statementOn(charges: HomeCharges, balance: BalanceRow | null, payments: PaymentRecord[]): Statement {
+  if (!balance) return statementFor(charges, payments);
+  return balance.asOf.getUTCFullYear() === charges.year ? statementFromBalance(charges, balance, payments) : statementFor(charges, payments, false);
 }

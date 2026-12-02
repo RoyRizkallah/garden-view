@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { chargesCard, dueMadeOf, paidPercent } from './chargesCard.ts';
+import { chargesCard, chargedFor, dueMadeOf, paidPercent } from './chargesCard.ts';
 
 const charges = { year: 2026, total: 18875 };
-const statement = { year: 2026, due: 18875, paid: 8500, balance: 10375, recorded: true };
+const statement = { year: 2026, due: 18875, paid: 8500, balance: 10375, recorded: true, beyond: 0 };
 
 test('with payments recorded for the home, the card gives what is left and what was paid of the total', () => {
   assert.deepEqual(chargesCard(charges, statement, 2026), {
@@ -36,7 +36,7 @@ test('a home with no payment recorded gets its year and is never called unpaid',
 });
 
 test('amounts are whole dollars, as on the Charges page', () => {
-  const card = chargesCard({ year: 2026, total: 9437.5 }, { year: 2026, due: 9437.5, paid: 1000.4, balance: 8437.1, recorded: true }, 2026);
+  const card = chargesCard({ year: 2026, total: 9437.5 }, { year: 2026, due: 9437.5, paid: 1000.4, balance: 8437.1, recorded: true, beyond: 0 }, 2026);
   assert.equal(card.figure, '$8,437');
   assert.equal(card.note, 'You have paid $1,000 of $9,438.');
 });
@@ -68,7 +68,7 @@ test('while the account is still being read, the card says so and shows no amoun
 
 // ---------- the home's balance, as management last published it ----------
 
-const balance = { asOf: '2026-12-02', total: 5555, advance: 0 };
+const balance = { asOf: '2026-12-02', total: 5555, advance: 0, lines: [{ id: 'maintenance', amount: 5555 }] };
 
 test('with a balance published, the card gives what is due and the day it stands at', () => {
   assert.deepEqual(chargesCard(charges, null, 2026, balance), {
@@ -85,9 +85,12 @@ test('with a balance, the amount is what is due, and what was paid of the year i
   assert.equal(card.note, 'As of 2 December 2026. You have paid $8,500 of $18,875 for 2026.');
 });
 
-test('a home that has paid its whole year is told so, even with something else still due', () => {
+test('a home that has paid its whole year is told so, and what is still due is named', () => {
   const all = { ...statement, paid: 18875, balance: 0 };
-  assert.equal(chargesCard(charges, all, 2026, balance).note, 'As of 2 December 2026. You have paid all $18,875 for 2026.');
+  assert.equal(
+    chargesCard(charges, all, 2026, { ...balance, total: 700, lines: [{ id: 'fuel', amount: 700 }] }).note,
+    'As of 2 December 2026. You have paid all $18,875 for 2026. Your due payment of $700 is for fuel.',
+  );
   assert.equal(
     chargesCard(charges, all, 2026, { ...balance, total: 0 }).note,
     'Nothing is due as of 2 December 2026. You have paid all $18,875 for 2026. Thank you.',
@@ -158,4 +161,10 @@ test('the share paid is never rounded up to all of it, nor down to none of it', 
   assert.equal(paidPercent({ due: 18875, paid: 18875, balance: 0 }), 100);
   assert.equal(paidPercent({ due: 18875, paid: 0, balance: 18875 }), 0);
   assert.equal(paidPercent({ due: 0, paid: 0, balance: 0 }), 100);
+});
+
+test('what the paid figures are of is named: the installments, and the extra charges a home has', () => {
+  const installment = { label: '1st installment', from: '2026-01-01' };
+  assert.equal(chargedFor({ year: 2026, lines: [installment, { label: 'Additional fuel' }] }), '2026 installments and additional fuel');
+  assert.equal(chargedFor({ year: 2026, lines: [installment] }), '2026 installments');
 });

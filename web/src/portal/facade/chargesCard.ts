@@ -2,8 +2,8 @@
 // in. Pure, so every state is tested: nothing is ever called unpaid, or shown as $0, by default.
 
 type Charges = { year: number; total: number };
-type Statement = { year: number; due: number; paid: number; balance: number; recorded: boolean };
-type Balance = { asOf: string; total: number; advance: number };
+type Statement = { year: number; due: number; paid: number; balance: number; recorded: boolean; beyond: number };
+type Balance = { asOf: string; total: number; advance: number; lines: { id: string; amount: number }[] };
 
 export type ChargesCard = {
   label: string;
@@ -24,6 +24,12 @@ const paidWords = (statement: Statement) =>
   statement.balance <= 0
     ? `You have paid all ${money(statement.due)} for ${statement.year}.`
     : `You have paid ${money(statement.paid)} of ${money(statement.due)} for ${statement.year}.`;
+
+/** what the paid figures are of: the year's installments, and the extra charges a home has */
+export function chargedFor(statement: { year: number; lines: { label: string; from?: string }[] }): string {
+  const extras = statement.lines.filter((line) => !line.from).map((line) => line.label.toLowerCase());
+  return `${statement.year} ${['installments', ...extras].join(' and ')}`;
+}
 
 /** how much of the year is paid, in whole percents: 100 only when nothing is left, 0 only when nothing was paid */
 export function paidPercent(statement: { due: number; paid: number; balance: number }): number {
@@ -82,9 +88,11 @@ export function chargesCard(
     const when = longDay(balance.asOf);
     const advance = balance.advance > 0 ? `A fuel advance of ${money(balance.advance)} is asked as well.` : '';
     const paid = statement?.recorded ? paidWords(statement) : '';
+    // the year is paid, yet something is due: say what it is
+    const apart = statement?.recorded && statement.balance <= 0 ? dueMadeOf(balance, statement) : null;
     const note =
       balance.total > 0
-        ? [`As of ${when}.`, paid || 'Updated every week.', advance]
+        ? [`As of ${when}.`, paid || 'Updated every week.', apart, advance]
         : [`Nothing is due as of ${when}.`, paid, advance || 'Thank you.'];
     return { label: 'Due payment', figure: money(balance.total), inWords: false, note: note.filter(Boolean).join(' ') };
   }

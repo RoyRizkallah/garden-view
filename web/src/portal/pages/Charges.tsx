@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type LineStatus, type ResidentCharges, type Statement } from '../api';
 import PageHeader from '../PageHeader';
-import { dueMadeOf, paidPercent } from '../facade/chargesCard';
+import { chargedFor, dueMadeOf, paidPercent } from '../facade/chargesCard';
 import { BigRow, StatusTag, type TagTone } from '../facade/ui';
 import { IconClock, IconPieChart } from '../../components/Icons';
 
@@ -29,8 +29,8 @@ function PaidOfYear({ statement }: { statement: Statement }) {
       </div>
       <p className="fc-maincard-note">
         {statement.balance <= 0
-          ? `You have paid all your ${statement.year} charges. Thank you.`
-          : `You have paid ${share}% of your ${statement.year} charges.`}
+          ? `You have paid all your ${chargedFor(statement)}. Thank you.`
+          : `You have paid ${share}% of your ${chargedFor(statement)}.`}
       </p>
       <dl className="fc-year-figures">
         <div>
@@ -75,7 +75,7 @@ export default function Charges() {
 
   return (
     <div className="rs-page fc-charges">
-      <PageHeader title="My charges" lede="What your home has to pay, and what it has paid this year." />
+      <PageHeader title="My charges" lede="What your home is charged, what is paid and what is due." />
 
       {error && (
         <p className="fc-alert" role="alert">
@@ -227,7 +227,12 @@ export default function Charges() {
                   <h2 id="payments-title" className="fc-h2">
                     Payments received
                   </h2>
-                  {balance && <p className="fc-note">These are the payments recorded one by one. There may be others.</p>}
+                  {balance && (
+                    <p className="fc-note">
+                      The payments recorded one by one; there may be others. One received after {longDay(balance.asOf)} is counted in your
+                      figures at the next weekly update.
+                    </p>
+                  )}
                   {statement.payments.length === 0 ? (
                     <p className="fc-note">No payments recorded yet.</p>
                   ) : (

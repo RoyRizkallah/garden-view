@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { buildingShares, sharesIn, statementFor, statementFromBalance, type HomeCharges, type PaymentRecord } from './installments';
+import { buildingShares, sharesIn, statementFor, statementFromBalance, statementOn, type HomeCharges, type PaymentRecord } from './installments';
 
 // a made-up sheet of three homes, read in place of the real one (the sheet is read on first use)
 const sheet = path.join(mkdtempSync(path.join(tmpdir(), 'gv-sheet-')), 'installments.json');
@@ -175,25 +175,40 @@ test('from a balance: a home with no additional fuel charged has what is asked f
   assert.deepEqual([statement.lines.length, statement.paid, statement.beyond], [2, 17000, 300]);
 });
 
-test('from a balance: installments rounded apart from the year make no dollar of payment or of debt', () => {
-  // the year is 17,001; its two halves are written as 8,501 each
-  const rounded: HomeCharges = {
+test('from a balance: installments written a dollar off the year still add up to it, and to what is left', () => {
+  const halves = (half: number): HomeCharges => ({
     ...charges,
     maintenance: 17001,
-    installments: charges.installments.map((item) => ({ ...item, amount: 8501 })),
-  };
-  // nothing paid at all: the whole year is left
-  assert.deepEqual(settled(17001, 0, rounded).slice(0, 2).map(([, , status]) => status), ['DUE', 'DUE']);
-  assert.deepEqual(settled(17001, 0, rounded).slice(0, 2).map(([paid]) => paid), [0, 0]);
-  // the first half paid as written
-  assert.deepEqual(settled(8500, 0, rounded).slice(0, 2).map(([, , status]) => status), ['PAID', 'DUE']);
-  assert.equal(statementFromBalance(rounded, left(17001), []).beyond, 0);
-  // the same when they are rounded down: 8,500 each
-  const down: HomeCharges = { ...charges, maintenance: 17001 };
-  assert.deepEqual(settled(8501, 0, down).slice(0, 2).map(([, , status]) => status), ['PAID', 'DUE']);
-  assert.equal(statementFromBalance(down, left(17001), []).beyond, 0);
-  // a dollar truly left is still a dollar left
-  assert.deepEqual(settled(1, 0, rounded)[1], [8500, 1, 'PART']);
+    installments: charges.installments.map((item) => ({ ...item, amount: half })),
+    total: 18876,
+  });
+  for (const half of [8501, 8500]) {
+    const of = halves(half);
+    // nothing paid at all
+    const whole = statementFromBalance(of, left(17001, 1875), []);
+    assert.deepEqual([whole.due, whole.paid, whole.balance, whole.beyond], [18876, 0, 18876, 0]);
+    assert.deepEqual(whole.lines.map((line) => line.status), ['DUE', 'DUE', 'DUE']);
+    // the first half paid as written
+    const first = statementFromBalance(of, left(17001 - half), []);
+    assert.deepEqual(first.lines.map((line) => line.status), ['PAID', 'DUE', 'PAID']);
+    assert.equal(first.balance, 17001 - half);
+    // a dollar left is a dollar left
+    assert.deepEqual([settled(1, 0, of)[1][1], settled(1, 0, of)[1][2]], [1, 'PART']);
+  }
+  // nor is a dollar of additional fuel lost
+  assert.equal(statementFromBalance(halves(8501), left(0, 1876), []).beyond, 1);
+});
+
+test('what was paid is worked out only from a balance of the same year as the charges', () => {
+  const on = (day: string) => ({ ...left(8500), asOf: new Date(`${day}T12:00:00Z`) });
+  const paid = [pay('2026-1', 4000, '2026-02-01')];
+  assert.equal(statementOn(charges, on('2026-12-31'), paid).paid, 10375);
+  // a later year's balance holds that year's charges too: it tells nothing of what was paid for this one
+  const later = statementOn(charges, on('2027-01-05'), paid);
+  assert.deepEqual([later.recorded, later.lines[0].status], [false, 'NOT_RECORDED']);
+  // with no balance, the payments recorded tell
+  assert.deepEqual([statementOn(charges, null, paid).recorded, statementOn(charges, null, paid).paid], [true, 4000]);
+  assert.equal(statementOn(charges, null, []).recorded, false);
 });
 
 test('from a balance: figures are kept to the cent', () => {

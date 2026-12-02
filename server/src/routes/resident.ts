@@ -4,7 +4,7 @@ import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { dueBalance } from '../balances';
 import { budgetSummary } from '../budget';
-import { YEAR, chargesFor, statementFor, statementFromBalance } from '../installments';
+import { YEAR, chargesFor, statementOn } from '../installments';
 import {
   MAX_LISTING_PHOTOS,
   PhotoError,
@@ -115,8 +115,7 @@ residentRouter.get('/installments', async (req, res) => {
   }
   const payments = await prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } });
   // what is left tells what was paid; with no balance published, the recorded payments do
-  const statement = row ? statementFromBalance(charges, row, payments) : statementFor(charges, payments);
-  res.json({ charges, statement, balance });
+  res.json({ charges, statement: statementOn(charges, row, payments), balance });
 });
 
 residentRouter.get('/projects', async (_req, res) => {

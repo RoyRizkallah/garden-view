@@ -34,8 +34,11 @@ fuel budget, and an advance for fuel 9/10.
   - Fuel and its advance have no paid figure: no sheet gives what was charged for them.
   - Payments recorded one by one stay listed and change no figure until the next publication.
   - Management's payments board shows the same figures as the owners.
-  - The sheet writes installments in whole dollars, which can miss the year's maintenance by one;
-    that dollar is neither a payment nor a debt.
+  - The sheet writes installments in whole dollars, which can miss the year's maintenance by one: the
+    last installment is what the others leave of the year, so the lines add up to it and to the balance.
+  - Only a balance of the same year as the charges tells what was paid. This takes the sheet's "to
+    date" to hold the whole year's maintenance, both installments.
+  - "Paid all" is always said of something: the year's installments and additional fuel.
 - **Publishing replaces the whole list**, so no home is left showing an older date than the others.
 - A home with no balance published sees the page as before, with the weekly note at the top.
 - A list is published only when every amount of every home is written, with the date chosen each

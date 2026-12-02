@@ -6,7 +6,7 @@ import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
 import { dateError, isStale, publicationError, publicationSchema } from '../balances';
-import { YEAR, chargesFor, statementFor, statementFromBalance } from '../installments';
+import { YEAR, chargesFor, statementFor, statementOn } from '../installments';
 import { tallyResponses, unitShares } from '../voteShares';
 
 export const adminRouter = Router();
@@ -584,7 +584,8 @@ adminRouter.get('/payments', async (_req, res) => {
   const [units, payments, balances] = await Promise.all([
     prisma.unit.findMany({ select: { id: true, block: true, number: true, ownerName: true } }),
     prisma.payment.findMany({ where: { line: { startsWith: `${YEAR}-` } } }),
-    prisma.balance.findMany(),
+    // a balance of another year does not tell what was paid for this one
+    prisma.balance.findMany({ where: { asOf: { gte: new Date(`${YEAR}-01-01T00:00:00Z`), lt: new Date(`${YEAR + 1}-01-01T00:00:00Z`) } } }),
   ]);
   const balanceOf = new Map(balances.map((balance) => [balance.unitId, balance]));
   const homes = units.flatMap((unit) => {
@@ -592,7 +593,7 @@ adminRouter.get('/payments', async (_req, res) => {
     if (!charges) return [];
     const own = payments.filter((payment) => payment.unitId === unit.id);
     const balance = balanceOf.get(unit.id);
-    const statement = balance ? statementFromBalance(charges, balance, own) : statementFor(charges, own, true);
+    const statement = balance ? statementOn(charges, balance, own) : statementFor(charges, own, true);
     return [{ unitId: unit.id, block: unit.block, number: unit.number, ownerName: unit.ownerName, statement }];
   });
   res.json({ year: YEAR, homes, asOf: balances[0]?.asOf.toISOString().slice(0, 10) ?? null });

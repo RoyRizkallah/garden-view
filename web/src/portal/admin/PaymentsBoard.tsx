@@ -161,7 +161,7 @@ export default function PaymentsBoard({ published }: { published: number }) {
                 </span>
                 <IconChevronRight size={16} className="ad-chevron" />
               </button>
-              {isOpen && <HomePayments home={home} onChange={load} />}
+              {isOpen && <HomePayments home={home} fromBalance={asOf !== null} onChange={load} />}
             </div>
           );
         })}
@@ -172,7 +172,10 @@ export default function PaymentsBoard({ published }: { published: number }) {
 }
 
 /** one home: each line with what is left and a form to record a payment, and the payments so far */
-function HomePayments({ home, onChange }: { home: AdminPaymentsHome; onChange: () => void }) {
+function HomePayments({ home, fromBalance, onChange }: { home: AdminPaymentsHome; fromBalance: boolean; onChange: () => void }) {
+  // a balance does not move when a payment is recorded: what is left is offered as the amount only where it does
+  const offered = (line: StatementLine) => (!fromBalance && line.balance > 0 ? line.balance : '');
+
   const [recording, setRecording] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -232,7 +235,7 @@ function HomePayments({ home, onChange }: { home: AdminPaymentsHome; onChange: (
               <form className="pay-form" onSubmit={(e) => record(e, line)}>
                 <label>
                   Amount ($)
-                  <input name="amount" type="number" min={1} step="0.01" required defaultValue={line.balance > 0 ? line.balance : ''} autoFocus />
+                  <input name="amount" type="number" min={1} step="0.01" required defaultValue={offered(line)} autoFocus />
                 </label>
                 <label>
                   Paid on
