@@ -68,6 +68,44 @@ export function isStale(version: string | null, current: Date | null): boolean {
   return version !== (current?.toISOString() ?? null);
 }
 
+const shippedSchema = z.object({
+  asOf: publicationSchema.shape.asOf,
+  homes: z.array(z.object({ home: z.string().min(1), maintenance: amount, fuel: amount, fuelAdditional: amount, fuelAdvance: amount })).min(1),
+});
+const homeKey = (value: string) => value.replace(/\s+/g, '').toUpperCase();
+
+/**
+ * What to publish of a list that ships with the code (sealed), or why nothing is. It is published
+ * once: never over a list of the same day or later, which management may have corrected since.
+ * A home that only the list or only the building has gets no balance and is named in `unmatched`.
+ */
+export function shippedList(
+  list: unknown,
+  units: { id: string; number: string }[],
+  current: Date | null,
+  now: Date,
+): { asOf: string; rows: ({ unitId: string } & BalanceAmounts)[]; unmatched: string[] } | { skip: string } {
+  const parsed = shippedSchema.safeParse(list);
+  if (!parsed.success) return { skip: 'the file is not a list of homes with their amounts' };
+  const { asOf, homes } = parsed.data;
+  if (current && current.toISOString().slice(0, 10) >= asOf) return { skip: `a list of ${current.toISOString().slice(0, 10)} is already published` };
+  const wrongDate = dateError(asOf, now);
+  if (wrongDate) return { skip: wrongDate };
+  const given = new Set(homes.map(({ home }) => homeKey(home)));
+  const known = new Map(units.map((unit) => [homeKey(unit.number), unit.id]));
+  if (given.size !== homes.length || known.size !== units.length) return { skip: 'a home is in the list or the building more than once' };
+  const rows = homes.flatMap(({ home, ...amounts }) => {
+    const unitId = known.get(homeKey(home));
+    return unitId ? [{ unitId, ...amounts }] : [];
+  });
+  if (rows.length === 0) return { skip: 'no home of the list is in the building' };
+  const unmatched = [
+    ...homes.filter(({ home }) => !known.has(homeKey(home))).map(({ home }) => home),
+    ...units.filter((unit) => !given.has(homeKey(unit.number))).map((unit) => unit.number.replace(/\s+/g, ' ').trim()),
+  ];
+  return { asOf, rows, unmatched };
+}
+
 /** Why a list's homes cannot be published, or null: every home of the building is given, once. */
 export function publicationError(unitIds: string[], known: string[]): string | null {
   const given = new Set(unitIds);

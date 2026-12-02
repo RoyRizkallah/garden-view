@@ -27,6 +27,8 @@ garden-view-units.sql
 backups/
 
 # Residence directory key for deploy. The encrypted seed is committed; this key is not.
+# what each home owes: only the sealed copy (balances.seed) is ever committed
+server/prisma/data/balances.json
 server/prisma/data/residents.json
 server/prisma/data/residents.b64.txt
 server/prisma/data/residents.seed-key.txt

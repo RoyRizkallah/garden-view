@@ -20,8 +20,11 @@ fuel budget, and an advance for fuel 9/10.
 
 ## Decisions
 
-- **The balances live in the database, never in the repository.** They are what each home owes; the
+- **The balances live in the database, never in plain in the repository.** They are what each home owes; the
   repository is public and the figures change weekly.
+- **A list can ship with the code, sealed** (Roy, 2 December 2026: "you seed it automatically for
+  all"): `prisma/data/balances.seed`, opened with the server's RESIDENTS_SEED_KEY when it starts and
+  published once, never over a list of the same day or later. In plain it stays out of the repository.
 - **Total due = maintenance + fuel + additional fuel**, the sum the sheets print as "Balance Due".
   The **advance for fuel 9/10** is outside that sum on the sheet, so it is shown on its own line and
   not added. Roy was told so and gave the go-ahead on it, 2 December 2026.

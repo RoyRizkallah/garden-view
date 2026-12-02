@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { dateError, dueBalance, isStale, publicationError, publicationSchema } from './balances';
+import { dateError, dueBalance, isStale, publicationError, publicationSchema, shippedList } from './balances';
 
 // made-up homes and amounts
 const row = { maintenance: 1200, fuel: 340.5, fuelAdditional: 900, fuelAdvance: 2222, asOf: new Date('2026-12-02T12:00:00Z') };
@@ -84,4 +84,58 @@ test('a list made from an older publication than the one in force is stale', () 
 
 test('a list says which publication it was made from', () => {
   assert.equal(publicationSchema.safeParse({ asOf: '2026-12-02', balances: [entry('z1')] }).success, false);
+});
+
+// ---------- a list that ships with the code, published when the server starts ----------
+
+const now = new Date('2026-12-03T09:00:00Z');
+const units = [
+  { id: 'z1', number: '1 Z1' },
+  { id: 'z2', number: ' 0/1  Z' },
+];
+const shipped = (over: object = {}) => ({
+  asOf: '2026-12-02',
+  homes: [
+    { home: '1 Z1', maintenance: 100, fuel: 20, fuelAdditional: 0, fuelAdvance: 5 },
+    { home: '0/1Z', maintenance: 0, fuel: 0, fuelAdditional: 0, fuelAdvance: 0 },
+  ],
+  ...over,
+});
+
+test('a shipped list gives each home its own amounts, however its number is spaced', () => {
+  assert.deepEqual(shippedList(shipped(), units, null, now), {
+    asOf: '2026-12-02',
+    rows: [
+      { unitId: 'z1', maintenance: 100, fuel: 20, fuelAdditional: 0, fuelAdvance: 5 },
+      { unitId: 'z2', maintenance: 0, fuel: 0, fuelAdditional: 0, fuelAdvance: 0 },
+    ],
+    unmatched: [],
+  });
+});
+
+test('a shipped list never replaces one of the same day or later, which management may have corrected', () => {
+  const skipped = (day: string) => shippedList(shipped(), units, new Date(`${day}T12:00:00Z`), now);
+  assert.match((skipped('2026-12-02') as { skip: string }).skip, /already published/);
+  assert.match((skipped('2026-12-09') as { skip: string }).skip, /already published/);
+  assert.ok('rows' in skipped('2026-11-25'));
+});
+
+test('a home only one side knows gets no balance, and is named; the others get theirs', () => {
+  const [first] = shipped().homes;
+  assert.deepEqual(shippedList(shipped({ homes: [first, { ...first, home: '9 Z9' }] }), units, null, now), {
+    asOf: '2026-12-02',
+    rows: [{ unitId: 'z1', maintenance: 100, fuel: 20, fuelAdditional: 0, fuelAdvance: 5 }],
+    unmatched: ['9 Z9', '0/1 Z'],
+  });
+});
+
+test('a shipped list that cannot be trusted is not published at all', () => {
+  const problem = (list: unknown, of = units) => (shippedList(list, of, null, now) as { skip: string }).skip;
+  const [first, second] = shipped().homes;
+  assert.match(problem(shipped({ homes: [{ ...first, home: '9 Z9' }] })), /no home/);
+  assert.match(problem(shipped({ homes: [first, second, first] })), /more than once/);
+  assert.match(problem(shipped(), [...units, { id: 'z3', number: '1Z1' }]), /more than once/);
+  assert.match(problem(shipped({ homes: [{ ...first, fuel: -1 }, second] })), /not a list/);
+  assert.match(problem({}), /not a list/);
+  assert.match(problem(shipped({ asOf: '2026-12-25' })), /future/);
 });

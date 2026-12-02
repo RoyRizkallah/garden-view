@@ -23,4 +23,7 @@ node dist/bootstrap-admin.js
 # building documents that ship with the code (the budget), each published once
 node dist/seed-documents.js || echo "Document publishing failed. The website will still start."
 
+# the due payments that ship sealed with the code, each list published once
+node dist/seed-balances.js || echo "Due payments publishing failed. The website will still start."
+
 exec "$@"
