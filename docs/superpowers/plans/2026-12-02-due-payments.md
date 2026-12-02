@@ -54,6 +54,6 @@ Wire: `GET /resident/installments` gains `balance: DueBalance | null`. `GET /adm
 
 **Files:** create `web/src/portal/admin/BalancesBoard.tsx`, `web/src/portal/admin/balancePaste.ts` (+ test); modify `web/src/portal/admin/Charges.tsx`, `web/src/portal/api.ts`, admin styles.
 
-**Interfaces:** `parseBalances(text: string, homes: { unitId: string; number: string }[]): { amounts: Map<string, Amounts>; problems: string[] }`, one home per line: apartment, maintenance, fuel, additional fuel, fuel advance, separated by tabs, semicolons or spaced columns.
+**Interfaces:** `parseBalances(text: string, homes: { unitId: string; number: string }[]): { amounts: Map<string, Amounts>; problems: string[] }`, one home per line: apartment, maintenance, fuel, additional fuel, fuel advance, separated by tabs or semicolons.
 
 - [ ] Tests first → RED → GREEN → table, totals, publish → publish made-up balances locally and read them back as a resident → commit.

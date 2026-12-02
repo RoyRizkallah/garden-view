@@ -594,11 +594,124 @@
   color: #5b6770;
   font-size: 13.5px;
 }
+/* due payments: the home, its four amounts to fill in, and what they come to */
+.portal-shell-admin .due-table {
+  margin-top: 14px;
+}
+.portal-shell-admin .due-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.5fr) repeat(4, minmax(90px, 1fr)) minmax(84px, 0.8fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 6px;
+  border-top: 1px solid rgba(30, 33, 36, 0.08);
+  font-size: 14px;
+}
+.portal-shell-admin .due-row.is-head {
+  border-top: 0;
+  color: #6b757c;
+  font-size: 12px;
+  font-weight: 600;
+}
+.portal-shell-admin .due-row .is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.portal-shell-admin .due-sum {
+  font-weight: 700;
+}
+.portal-shell-admin .due-cell > span {
+  display: none;
+}
+.portal-shell-admin .due-cell input {
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 10px;
+  border: 1px solid #d6cdbc;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.portal-shell-admin .due-cell input:focus,
+.portal-shell-admin .due-paste textarea:focus {
+  outline: 2px solid var(--green);
+  outline-offset: 1px;
+}
+.portal-shell-admin .due-cell input[aria-invalid='true'] {
+  border-color: #a65a37;
+  background: #fbeee7;
+}
+.portal-shell-admin .due-paste {
+  margin-top: 6px;
+}
+.portal-shell-admin .due-paste summary {
+  padding: 10px 0;
+  font-weight: 600;
+  cursor: pointer;
+}
+.portal-shell-admin .due-paste textarea {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #d6cdbc;
+  border-radius: var(--radius-sm);
+  background: #fff;
+  font: inherit;
+  font-size: 15px;
+  tab-size: 14;
+}
+.portal-shell-admin .due-problems {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.portal-shell-admin .due-publish {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 14px;
+  margin: 16px 0 4px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(30, 33, 36, 0.08);
+}
+.portal-shell-admin .due-publish .form-field {
+  margin: 0;
+}
 .portal-shell-admin .pay-older-title {
   margin: 10px 0 4px;
   font-size: 20px;
 }
 @media (max-width: 900px) {
+  .portal-shell-admin .due-row.is-head {
+    display: none;
+  }
+  .portal-shell-admin .due-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 14px 4px;
+  }
+  .portal-shell-admin .due-row .pay-who {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .portal-shell-admin .due-row .due-sum {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .portal-shell-admin .due-cell > span {
+    display: block;
+    margin-bottom: 4px;
+    color: #6b757c;
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .portal-shell-admin .due-cell input {
+    min-height: 46px;
+    font-size: 16px;
+  }
   .portal-shell-admin .pay-row {
     grid-template-columns: minmax(0, 1fr) auto auto 20px;
   }

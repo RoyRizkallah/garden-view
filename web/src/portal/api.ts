@@ -22,6 +22,8 @@ export const api = {
   get: <T>(path: string) => request<T>(path),
   post: <T>(path: string, data?: unknown) =>
     request<T>(path, { method: 'POST', body: data ? JSON.stringify(data) : undefined }),
+  put: <T>(path: string, data?: unknown) =>
+    request<T>(path, { method: 'PUT', body: data ? JSON.stringify(data) : undefined }),
   patch: <T>(path: string, data?: unknown) =>
     request<T>(path, { method: 'PATCH', body: data ? JSON.stringify(data) : undefined }),
   delete: <T>(path: string) => request<T>(path, { method: 'DELETE' }),
@@ -88,6 +90,33 @@ export type Statement = {
   /** management has started recording payments; until then nothing is called unpaid */
   recorded: boolean;
   payments: StatementPayment[];
+};
+/** what a home still has to pay, as management last published it (every week) */
+export type DueBalance = {
+  /** the day the amounts stand at, "2026-12-02" */
+  asOf: string;
+  /** what the amount due is made of; what is not owed is left out */
+  lines: { id: string; label: string; amount: number }[];
+  total: number;
+  /** asked in advance for fuel 9/10; not part of the total */
+  advance: number;
+};
+/** a home's charges for the year, its statement, and what it still has to pay */
+export type ResidentCharges = { charges: HomeCharges | null; statement: Statement | null; balance: DueBalance | null };
+/** every home's due payments, for management's table */
+export type AdminBalances = {
+  /** the day the published amounts stand at; null when nothing is published */
+  asOf: string | null;
+  publishedBy: string | null;
+  /** which publication this is, sent back when publishing the next */
+  version: string | null;
+  homes: {
+    unitId: string;
+    block: string;
+    number: string;
+    ownerName: string | null;
+    balance: { maintenance: number; fuel: number; fuelAdditional: number; fuelAdvance: number } | null;
+  }[];
 };
 export type AdminPaymentsHome = { unitId: string; block: string; number: string; ownerName: string | null; statement: Statement };
 export type HomeCharges = {

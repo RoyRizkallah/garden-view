@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, type AdminCharge } from '../api';
 import { IconWallet, IconChevronRight } from '../../components/Icons';
 import EmptyState from '../EmptyState';
+import BalancesBoard from './BalancesBoard';
 import PaymentsBoard from './PaymentsBoard';
 
 const BLOCKS = ['ALL', 'A', 'B', 'C'] as const;
@@ -84,8 +85,11 @@ export default function AdminCharges() {
       <p className="eyebrow">Charges</p>
       <h1>Dues &amp; Payments</h1>
       <p className="portal-page-lede">
-        Each home’s charges for the year come from the installments and fuel sheets. Record payments as they come in.
+        Publish what each home still has to pay every week: the owners see it on their Charges page. Each home’s charges for the year come
+        from the installments and fuel sheets.
       </p>
+
+      <BalancesBoard />
 
       <PaymentsBoard />
 

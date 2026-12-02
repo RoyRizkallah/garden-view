@@ -24,14 +24,16 @@ fuel budget, and an advance for fuel 9/10.
   repository is public and the figures change weekly.
 - **Total due = maintenance + fuel + additional fuel**, the sum the sheets print as "Balance Due".
   The **advance for fuel 9/10** is outside that sum on the sheet, so it is shown on its own line and
-  not added. (To be confirmed by Roy.)
+  not added. Roy was told so and gave the go-ahead on it, 2 December 2026.
 - **A home's balance is the one answer to "what is left".** Balances go further back than this year,
   so they need not equal this year's charges less the payments recorded. Where a balance is
   published the page does not also show the "left to pay", "paid" and "no payment is recorded"
   figures worked out from recorded payments; this year's charges stay as amounts, and the payments
   received stay listed when there are any.
 - **Publishing replaces the whole list**, so no home is left showing an older date than the others.
-- A home with no balance published sees the page as before.
+- A home with no balance published sees the page as before, with the weekly note at the top.
+- A list is published only when every amount of every home is written, with the date chosen each
+  time, and only over the list it was made from. A paste is the whole list.
 - A resident is only ever sent their own home's balance.
 
 ## Must not happen

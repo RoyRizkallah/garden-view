@@ -1499,6 +1499,108 @@
 
 /* ---------- My charges ---------- */
 
+/* a statement that gives one figure a line: its name, then the amount at the end */
+.fc-lines.is-amounts .fc-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+}
+
+.fc-lines.is-amounts .fc-line-figures {
+  display: block;
+  grid-row: 1;
+  grid-column: 2;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.fc-lines.is-amounts .fc-line-figures dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.fc-lines.is-amounts .fc-line-figures dd {
+  font-size: 18px;
+  text-align: right;
+}
+
+/* how often the amounts are brought up to date, said before any of them */
+.fc-weekly {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--fc-line);
+  border-radius: 18px;
+  background: var(--fc-card);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.fc-weekly svg {
+  flex: none;
+  margin-top: 1px;
+  color: #7d5e22;
+}
+
+/* what the amount due is made of: its name, then its amount at the end of the line */
+.fc .fc-year h2.fc-maincard-label {
+  margin: 0;
+  color: var(--fc-gold-label);
+  font-size: 18px;
+  font-stretch: 100%;
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.4;
+}
+
+.fc-due-lines {
+  display: grid;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid rgba(251, 243, 225, 0.22);
+}
+
+.fc-due-lines > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.fc-due-lines dt {
+  font-size: 16px;
+  line-height: 1.35;
+}
+
+.fc-due-lines dd {
+  flex: none;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.fc-due-lines.is-apart dt {
+  color: var(--fc-gold-label);
+  font-weight: 600;
+}
+
+.fc-due-apart-note {
+  margin: 6px 0 0;
+  color: rgba(251, 243, 225, 0.92);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
 .fc-split,
 .fc-split-more {
   display: grid;

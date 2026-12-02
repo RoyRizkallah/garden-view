@@ -78,7 +78,8 @@ export default function PaymentsBoard() {
           <p className="ad-label">Payments {year}</p>
           <h2 id="payments-title">Who has paid what</h2>
           <p className="pay-lede">
-            Record a payment when it is received; the owner sees it on their Charges page at once.
+            Record a payment when it is received; the owner sees it on their Charges page at once. What is left to pay there is the due payment
+            published above.
           </p>
         </div>
         <div className="pay-totals">

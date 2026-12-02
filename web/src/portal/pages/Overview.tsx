@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { api, type HomeCharges, type Overview as OverviewData, type ResidentMeeting, type Statement } from '../api';
+import { api, type DueBalance, type HomeCharges, type Overview as OverviewData, type ResidentCharges, type ResidentMeeting, type Statement } from '../api';
 import { useAuth } from '../AuthContext';
 import { greetingName } from '../names';
 import { dayMonth, closesIn } from '../format';
@@ -46,6 +46,7 @@ export default function Overview() {
   // the home's charges for the year (undefined while loading, null when not published, 'failed' when they could not be read)
   const [homeCharges, setHomeCharges] = useState<HomeCharges | 'failed' | null | undefined>(undefined);
   const [statement, setStatement] = useState<Statement | null>(null);
+  const [balance, setBalance] = useState<DueBalance | null>(null);
   const [meetings, setMeetings] = useState<ResidentMeeting[]>([]);
 
   useEffect(() => {
@@ -54,10 +55,11 @@ export default function Overview() {
       .then(setData)
       .catch((err) => setError(err.message));
     api
-      .get<{ charges: HomeCharges | null; statement: Statement | null }>('/resident/installments')
+      .get<ResidentCharges>('/resident/installments')
       .then((res) => {
         setHomeCharges(res.charges);
         setStatement(res.statement);
+        setBalance(res.balance);
       })
       .catch(() => setHomeCharges('failed'));
     api
@@ -77,7 +79,7 @@ export default function Overview() {
   const hello = now < 12 * 60 ? 'Good morning' : now < 18 * 60 ? 'Good afternoon' : 'Good evening';
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: BEIRUT });
 
-  const card = chargesCard(homeCharges, statement, new Date().getFullYear());
+  const card = chargesCard(homeCharges, statement, new Date().getFullYear(), balance);
   const working = onDutyCount(now);
 
   const forYou: ForYou[] = [];

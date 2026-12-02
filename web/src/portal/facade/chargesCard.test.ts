@@ -65,3 +65,45 @@ test('while the account is still being read, the card says so and shows no amoun
   assert.equal(card.figure, 'One moment');
   assert.doesNotMatch(card.figure + (card.note ?? ''), /\$/);
 });
+
+// ---------- the home's balance, as management last published it ----------
+
+const balance = { asOf: '2026-12-02', total: 5555, advance: 0 };
+
+test('with a balance published, the card gives what is due and the day it stands at', () => {
+  assert.deepEqual(chargesCard(charges, null, 2026, balance), {
+    label: 'Due payment',
+    figure: '$5,555',
+    inWords: false,
+    note: 'As of 2 December 2026. Updated every week.',
+  });
+});
+
+test('the balance is the one amount given: payments recorded for the year do not give another', () => {
+  assert.equal(chargesCard(charges, statement, 2026, balance).figure, '$5,555');
+});
+
+test('a home that owes nothing is told so, with thanks', () => {
+  const card = chargesCard(charges, null, 2026, { ...balance, total: 0 });
+  assert.equal(card.figure, '$0');
+  assert.equal(card.note, 'Nothing is due as of 2 December 2026. Thank you.');
+});
+
+test('an advance asked for fuel is named beside the amount due, not added to it', () => {
+  assert.equal(
+    chargesCard(charges, null, 2026, { ...balance, advance: 3333 }).note,
+    'As of 2 December 2026. Updated every week. A fuel advance of $3,333 is asked as well.',
+  );
+  const nothingDue = chargesCard(charges, null, 2026, { ...balance, total: 0, advance: 2222 });
+  assert.equal(nothingDue.figure, '$0');
+  assert.equal(nothingDue.note, 'Nothing is due as of 2 December 2026. A fuel advance of $2,222 is asked as well.');
+});
+
+test('a balance is given even for a home whose charges for the year are not published', () => {
+  assert.equal(chargesCard(null, null, 2026, balance).figure, '$5,555');
+});
+
+test('while the account is being read, or could not be, no balance is given', () => {
+  assert.equal(chargesCard(undefined, null, 2026, null).figure, 'One moment');
+  assert.equal(chargesCard('failed', null, 2026, null).figure, 'Could not be read');
+});

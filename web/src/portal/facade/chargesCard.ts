@@ -3,6 +3,7 @@
 
 type Charges = { year: number; total: number };
 type Statement = { year: number; due: number; paid: number; balance: number; recorded: boolean };
+type Balance = { asOf: string; total: number; advance: number };
 
 export type ChargesCard = {
   label: string;
@@ -15,6 +16,8 @@ export type ChargesCard = {
 // whole dollars, as the Charges page shows them
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money = (value: number) => dollars.format(Math.round(value));
+const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 
 /**
  * @param charges the home's charges for the year; `null` when management has not published them,
@@ -22,8 +25,15 @@ const money = (value: number) => dollars.format(Math.round(value));
  * @param statement what was paid towards them; it counts only once management has recorded a
  *   payment for this home (`recorded`)
  * @param thisYear the year to name while nothing is known yet
+ * @param balance what the home still has to pay, as management last published it; when there is
+ *   one, it is the amount given
  */
-export function chargesCard(charges: Charges | 'failed' | null | undefined, statement: Statement | null, thisYear: number): ChargesCard {
+export function chargesCard(
+  charges: Charges | 'failed' | null | undefined,
+  statement: Statement | null,
+  thisYear: number,
+  balance: Balance | null = null,
+): ChargesCard {
   if (charges === undefined) {
     return { label: `Your charges for ${thisYear}`, figure: 'One moment', inWords: true, note: 'Reading your account.' };
   }
@@ -33,6 +43,17 @@ export function chargesCard(charges: Charges | 'failed' | null | undefined, stat
       figure: 'Could not be read',
       inWords: true,
       note: 'Check your connection, then open this page again.',
+    };
+  }
+  if (balance) {
+    const when = longDay(balance.asOf);
+    const advance = balance.advance > 0 ? `A fuel advance of ${money(balance.advance)} is asked as well.` : '';
+    const stands = balance.total > 0 ? `As of ${when}. Updated every week.` : `Nothing is due as of ${when}.${advance ? '' : ' Thank you.'}`;
+    return {
+      label: 'Due payment',
+      figure: money(balance.total),
+      inWords: false,
+      note: advance ? `${stands} ${advance}` : stands,
     };
   }
   if (charges === null) {

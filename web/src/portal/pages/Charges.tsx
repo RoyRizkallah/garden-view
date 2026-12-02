@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
-import { api, type HomeCharges, type LineStatus, type Statement } from '../api';
+import { api, type LineStatus, type ResidentCharges } from '../api';
 import PageHeader from '../PageHeader';
 import { BigRow, StatusTag, type TagTone } from '../facade/ui';
-import { IconPieChart } from '../../components/Icons';
+import { IconClock, IconPieChart } from '../../components/Icons';
 
 const dollars = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
 const money = (value: number) => dollars.format(Math.round(value));
+const longDay = (iso: string) =>
+  new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
 const day = (iso: string, withYear = false) =>
   new Date(`${iso}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(withYear ? { year: 'numeric' } : {}) });
 
@@ -17,29 +19,35 @@ const STATUS: Record<Exclude<LineStatus, 'NOT_RECORDED'>, { label: string; tone:
 };
 
 /**
- * My charges, as a statement: what the home owes for the year, what it has paid and what is left,
- * charge by charge (the two installments and any additional charge), then the payments received.
- * Amounts come from management's sheets; payments are recorded by management when received.
- * Until management records a payment for the home, nothing of its is shown as paid or unpaid.
+ * My charges: what the home still has to pay (its balance, which management publishes every week),
+ * then the year's statement, charge by charge (the two installments and any additional charge),
+ * and the payments received. Amounts come from management's sheets.
+ * The balance is the one answer to "what is left": it goes further back than this year, so beside
+ * it nothing worked out from the recorded payments is shown as paid or left to pay. A home with no
+ * balance published keeps the statement as recorded payments make it; until management records a
+ * payment for the home, nothing of its is shown as paid or unpaid.
  */
 export default function Charges() {
-  const [data, setData] = useState<{ charges: HomeCharges | null; statement: Statement | null } | undefined>(undefined);
+  const [data, setData] = useState<ResidentCharges | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     api
-      .get<{ charges: HomeCharges | null; statement: Statement | null }>('/resident/installments')
+      .get<ResidentCharges>('/resident/installments')
       .then(setData)
       .catch((err) => setError(err.message));
   }, []);
 
   const charges = data?.charges;
   const statement = data?.statement;
+  const balance = data?.balance;
+  // what was paid and what is left, worked out from the recorded payments: only where no balance says it
+  const showPaid = Boolean(statement?.recorded && !balance);
   const paidShare = statement && statement.due > 0 ? Math.min(100, Math.round((statement.paid / statement.due) * 100)) : 0;
 
   return (
     <div className="rs-page fc-charges">
-      <PageHeader title="My charges" lede="What your home owes this year, what you have paid, and what is left to pay." />
+      <PageHeader title="My charges" lede="What your home has to pay, and what it is charged this year." />
 
       {error && (
         <p className="fc-alert" role="alert">
@@ -49,149 +57,200 @@ export default function Charges() {
 
       {data === undefined && !error && <p className="fc-note">Reading your statement…</p>}
 
-      {data && (!charges || !statement) && (
+      {data && (
+        <p className="fc-weekly">
+          <IconClock size={22} />
+          <span>
+            <strong>The charges are updated every week.</strong>
+            {balance ? ` Last updated on ${longDay(balance.asOf)}.` : ''}
+          </span>
+        </p>
+      )}
+
+      {data && !balance && (!charges || !statement) && (
         <section className="fc-empty">
           <h2>Your charges are not published yet</h2>
           <p>When building management sets this year’s charges for your home, they appear here.</p>
         </section>
       )}
 
-      {charges && statement && (
+      {data && (balance || (charges && statement)) && (
         <div className="fc-split">
-          {/* the year in three figures: the one that matters large, the other two beside it */}
-          <section className="fc-maincard fc-year" aria-label={`Your ${statement.year} in figures`}>
-            {statement.recorded ? (
-              <>
-                <p className="fc-maincard-label">Left to pay</p>
-                <p className="fc-maincard-figure">{money(statement.balance)}</p>
-                <div
-                  className="fc-progress"
-                  role="progressbar"
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                  aria-valuenow={paidShare}
-                  aria-label="Paid so far"
-                >
-                  <span style={{ width: `${paidShare}%` }} />
-                </div>
-                <p className="fc-maincard-note">
-                  {statement.balance <= 0
-                    ? `Nothing left to pay for ${statement.year}. Thank you.`
-                    : `You have paid ${paidShare}% of the year.`}
-                </p>
-                <dl className="fc-year-figures">
-                  <div>
-                    <dt>Total for {statement.year}</dt>
-                    <dd>{money(statement.due)}</dd>
-                  </div>
-                  <div>
-                    <dt>You have paid</dt>
-                    <dd>{money(statement.paid)}</dd>
-                  </div>
-                </dl>
-              </>
-            ) : (
-              <>
-                <p className="fc-maincard-label">Total for {statement.year}</p>
-                <p className="fc-maincard-figure">{money(statement.due)}</p>
-                <p className="fc-maincard-note">
-                  No payment is recorded for your home yet. If you have paid, it appears here once building management records it.
-                </p>
-              </>
-            )}
-            <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>
-          </section>
-
-          <div className="fc-split-main">
-            <section aria-labelledby="statement-title">
-              <h2 id="statement-title" className="fc-h2">
-                Your {statement.year} statement
+          {balance && (
+            <section className="fc-maincard fc-year" aria-labelledby="due-title">
+              <h2 id="due-title" className="fc-maincard-label">
+                Due payment
               </h2>
-              <div className="fc-lines">
-                {statement.lines.map((line) => (
-                  <article key={line.id} className="fc-line">
-                    <div className="fc-line-name">
-                      <h3>{line.label}</h3>
-                      <p>{line.from && line.to ? `${day(line.from)} to ${day(line.to, true)}` : line.note}</p>
+              <p className="fc-maincard-figure">{money(balance.total)}</p>
+              {balance.total > 0 ? (
+                <dl className="fc-due-lines">
+                  {balance.lines.map((line) => (
+                    <div key={line.id}>
+                      <dt>{line.label}</dt>
+                      <dd>{money(line.amount)}</dd>
                     </div>
-                    {line.status !== 'NOT_RECORDED' && <StatusTag tone={STATUS[line.status].tone} label={STATUS[line.status].label} />}
+                  ))}
+                </dl>
+              ) : (
+                <p className="fc-maincard-note">Nothing is due.{balance.advance > 0 ? '' : ' Thank you.'}</p>
+              )}
+              {balance.advance > 0 && (
+                <>
+                  <dl className="fc-due-lines is-apart">
+                    <div>
+                      <dt>Advance for fuel 9/10</dt>
+                      <dd>{money(balance.advance)}</dd>
+                    </div>
+                  </dl>
+                  <p className="fc-due-apart-note">Asked in advance, and not counted in the amount above.</p>
+                </>
+              )}
+              {charges && <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>}
+            </section>
+          )}
+
+          {/* with no balance published: the year in three figures, the one that matters large, the other two beside it */}
+          {!balance && charges && statement && (
+            <section className="fc-maincard fc-year" aria-label={`Your ${statement.year} in figures`}>
+              {statement.recorded ? (
+                <>
+                  <p className="fc-maincard-label">Left to pay</p>
+                  <p className="fc-maincard-figure">{money(statement.balance)}</p>
+                  <div
+                    className="fc-progress"
+                    role="progressbar"
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={paidShare}
+                    aria-label="Paid so far"
+                  >
+                    <span style={{ width: `${paidShare}%` }} />
+                  </div>
+                  <p className="fc-maincard-note">
+                    {statement.balance <= 0
+                      ? `Nothing left to pay for ${statement.year}. Thank you.`
+                      : `You have paid ${paidShare}% of the year.`}
+                  </p>
+                  <dl className="fc-year-figures">
+                    <div>
+                      <dt>Total for {statement.year}</dt>
+                      <dd>{money(statement.due)}</dd>
+                    </div>
+                    <div>
+                      <dt>You have paid</dt>
+                      <dd>{money(statement.paid)}</dd>
+                    </div>
+                  </dl>
+                </>
+              ) : (
+                <>
+                  <p className="fc-maincard-label">Total for {statement.year}</p>
+                  <p className="fc-maincard-figure">{money(statement.due)}</p>
+                  <p className="fc-maincard-note">
+                    No payment is recorded for your home yet. If you have paid, it appears here once building management records it.
+                  </p>
+                </>
+              )}
+              <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>
+            </section>
+          )}
+
+          {charges && statement && (
+            <div className="fc-split-main">
+              <section aria-labelledby="statement-title">
+                <h2 id="statement-title" className="fc-h2">
+                  {balance ? `Your charges for ${statement.year}` : `Your ${statement.year} statement`}
+                </h2>
+                <div className={showPaid ? 'fc-lines' : 'fc-lines is-amounts'}>
+                  {statement.lines.map((line) => (
+                    <article key={line.id} className="fc-line">
+                      <div className="fc-line-name">
+                        <h3>{line.label}</h3>
+                        <p>{line.from && line.to ? `${day(line.from)} to ${day(line.to, true)}` : line.note}</p>
+                      </div>
+                      {showPaid && line.status !== 'NOT_RECORDED' && <StatusTag tone={STATUS[line.status].tone} label={STATUS[line.status].label} />}
+                      <dl className="fc-line-figures">
+                        <div>
+                          <dt>Amount</dt>
+                          <dd>{money(line.amount)}</dd>
+                        </div>
+                        {showPaid && (
+                          <>
+                            <div>
+                              <dt>Paid</dt>
+                              <dd>{money(line.paid)}</dd>
+                            </div>
+                            <div className="is-left">
+                              <dt>Left to pay</dt>
+                              <dd>{money(line.balance)}</dd>
+                            </div>
+                          </>
+                        )}
+                      </dl>
+                    </article>
+                  ))}
+                  <article className="fc-line is-total">
+                    <div className="fc-line-name">
+                      <h3>Total {statement.year}</h3>
+                    </div>
                     <dl className="fc-line-figures">
                       <div>
                         <dt>Amount</dt>
-                        <dd>{money(line.amount)}</dd>
+                        <dd>{money(statement.due)}</dd>
                       </div>
-                      {statement.recorded && (
+                      {showPaid && (
                         <>
                           <div>
                             <dt>Paid</dt>
-                            <dd>{money(line.paid)}</dd>
+                            <dd>{money(statement.paid)}</dd>
                           </div>
                           <div className="is-left">
                             <dt>Left to pay</dt>
-                            <dd>{money(line.balance)}</dd>
+                            <dd>{money(statement.balance)}</dd>
                           </div>
                         </>
                       )}
                     </dl>
                   </article>
-                ))}
-                <article className="fc-line is-total">
-                  <div className="fc-line-name">
-                    <h3>Total {statement.year}</h3>
-                  </div>
-                  <dl className="fc-line-figures">
-                    <div>
-                      <dt>Amount</dt>
-                      <dd>{money(statement.due)}</dd>
-                    </div>
-                    {statement.recorded && (
-                      <>
-                        <div>
-                          <dt>Paid</dt>
-                          <dd>{money(statement.paid)}</dd>
-                        </div>
-                        <div className="is-left">
-                          <dt>Left to pay</dt>
-                          <dd>{money(statement.balance)}</dd>
-                        </div>
-                      </>
-                    )}
-                  </dl>
-                </article>
-              </div>
-            </section>
+                </div>
+              </section>
 
-            <section aria-labelledby="payments-title">
-              <h2 id="payments-title" className="fc-h2">
-                Payments received
-              </h2>
-              {statement.payments.length === 0 ? (
-                <p className="fc-note">No payments recorded yet.</p>
-              ) : (
-                <ul className="fc-payments">
-                  {statement.payments.map((payment) => (
-                    <li key={payment.id}>
-                      <span className="fc-payment-what">
-                        <strong>{money(payment.amount)}</strong>
-                        <span>
-                          {payment.lineLabel}
-                          {payment.method ? `, ${payment.method.toLowerCase()}` : ''}
-                        </span>
-                      </span>
-                      <span className="fc-payment-date">{day(payment.paidOn, true)}</span>
-                    </li>
-                  ))}
-                </ul>
+              {/* with a balance published, an empty list would read as if nothing had ever been paid */}
+              {(!balance || statement.payments.length > 0) && (
+                <section aria-labelledby="payments-title">
+                  <h2 id="payments-title" className="fc-h2">
+                    Payments received
+                  </h2>
+                  {statement.payments.length === 0 ? (
+                    <p className="fc-note">No payments recorded yet.</p>
+                  ) : (
+                    <ul className="fc-payments">
+                      {statement.payments.map((payment) => (
+                        <li key={payment.id}>
+                          <span className="fc-payment-what">
+                            <strong>{money(payment.amount)}</strong>
+                            <span>
+                              {payment.lineLabel}
+                              {payment.method ? `, ${payment.method.toLowerCase()}` : ''}
+                            </span>
+                          </span>
+                          <span className="fc-payment-date">{day(payment.paidOn, true)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
               )}
-            </section>
-          </div>
+            </div>
+          )}
 
           <div className="fc-split-more">
             <section className="fc-card" aria-labelledby="how-title">
               <h2 id="how-title">How to pay</h2>
               <p>
-                Arrange a bank transfer or hand your payment to building management; it appears here once received. For a
-                question about your charges, call the manager’s office.
+                Arrange a bank transfer or hand your payment to building management;{' '}
+                {balance ? 'the amount due here is brought up to date every week.' : 'it appears here once received.'} For a question about
+                your charges, call the manager’s office.
               </p>
             </section>
 
@@ -200,7 +259,7 @@ export default function Charges() {
               icon={IconPieChart}
               tone="green"
               title="What your charges pay for"
-              note={`The building’s ${statement.year} budget, post by post`}
+              note={`The building’s ${statement?.year ?? new Date().getFullYear()} budget, post by post`}
             />
           </div>
         </div>

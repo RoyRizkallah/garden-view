@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
-import { publicationError, publicationSchema } from '../balances';
+import { dateError, isStale, publicationError, publicationSchema } from '../balances';
 import { YEAR, chargesFor, statementFor } from '../installments';
 import { tallyResponses, unitShares } from '../voteShares';
 
@@ -650,6 +650,7 @@ adminRouter.get('/balances', async (_req, res) => {
   res.json({
     asOf: latest?.asOf.toISOString().slice(0, 10) ?? null,
     publishedBy: latest?.publishedBy ?? null,
+    version: latest?.createdAt.toISOString() ?? null,
     homes: units.map(({ id, block, number, ownerName, balance }) => ({
       unitId: id,
       block,
@@ -671,23 +672,35 @@ adminRouter.put('/balances', async (req, res) => {
     res.status(400).json({ error: 'Give the date, and an amount of 0 or more for every home' });
     return;
   }
-  const { asOf, balances } = parsed.data;
+  const { asOf, version, balances } = parsed.data;
   const units = await prisma.unit.findMany({ select: { id: true } });
-  const problem = publicationError(
-    balances.map((balance) => balance.unitId),
-    units.map((unit) => unit.id),
-  );
+  const problem =
+    dateError(asOf, new Date()) ??
+    publicationError(
+      balances.map((balance) => balance.unitId),
+      units.map((unit) => unit.id),
+    );
   if (problem) {
     res.status(400).json({ error: problem });
     return;
   }
   const admin = await prisma.account.findUnique({ where: { id: req.user!.accountId }, select: { name: true } });
-  const published = { asOf: new Date(`${asOf}T12:00:00Z`), publishedBy: admin?.name ?? null };
-  // the list replaces the one before it as a whole: all of it is published, or none of it
-  await prisma.$transaction([
-    prisma.balance.deleteMany(),
-    prisma.balance.createMany({ data: balances.map((balance) => ({ ...balance, ...published })) }),
-  ]);
+  const published = { asOf: new Date(`${asOf}T12:00:00Z`), publishedBy: admin?.name ?? null, createdAt: new Date() };
+  // The list replaces the one before it as a whole: all of it is published, or none of it. It must
+  // have been made from the list in force, or it would put back amounts someone else has updated.
+  const done = await prisma.$transaction(async (tx) => {
+    // one publication at a time: the second waits here, then finds that its list is stale
+    await tx.$executeRaw`LOCK TABLE "Balance" IN SHARE ROW EXCLUSIVE MODE`;
+    const current = await tx.balance.findFirst({ select: { createdAt: true } });
+    if (isStale(version, current?.createdAt ?? null)) return false;
+    await tx.balance.deleteMany();
+    await tx.balance.createMany({ data: balances.map((balance) => ({ ...balance, ...published })) });
+    return true;
+  });
+  if (!done) {
+    res.status(409).json({ error: 'The due payments were published again since you opened this page. Reload it, then make your changes.' });
+    return;
+  }
   res.json({ ok: true, homes: balances.length });
 });
 

@@ -46,10 +46,27 @@ export const publicationSchema = z.object({
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/)
     .refine(isDay),
+  /** the publication it was made from, as the list in force names itself; null when there was none */
+  version: z.string().nullable(),
   balances: z
     .array(z.object({ unitId: z.string().min(1), maintenance: amount, fuel: amount, fuelAdditional: amount, fuelAdvance: amount }))
     .min(1),
 });
+
+const OLDEST_DAYS = 60;
+
+/** Why the amounts cannot stand at this day, or null: not one to come (in Beirut), nor one long past. */
+export function dateError(asOf: string, now: Date): string | null {
+  const today = now.toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' });
+  if (asOf > today) return 'The date of the amounts is in the future';
+  const days = (Date.parse(today) - Date.parse(asOf)) / 86_400_000;
+  return days > OLDEST_DAYS ? 'The date of the amounts is more than two months ago' : null;
+}
+
+/** Whether a list was made from another publication than the one in force, which it would undo. */
+export function isStale(version: string | null, current: Date | null): boolean {
+  return version !== (current?.toISOString() ?? null);
+}
 
 /** Why a list's homes cannot be published, or null: every home of the building is given, once. */
 export function publicationError(unitIds: string[], known: string[]): string | null {
