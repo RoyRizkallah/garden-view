@@ -48,7 +48,14 @@ fuel budget, and an advance for fuel 9/10.
   time, and only over the list it was made from. A paste is the whole list.
 - A resident is only ever sent their own home's balance.
 
+- **Where to transfer** (Roy, 3 December 2026: "put these wiring details to know where to transfer"):
+  the building's account from the bank's letter, under "How to pay", each part with a Copy button and
+  a "Where to transfer" button beside what is due. It is sealed (`prisma/data/bank-account.seed`) and
+  given only to signed-in residents. An account whose IBAN does not check out is not shown.
+
 ## Must not happen
+
+- A bank account in plain in the repository or in the public pages, or one with a wrong figure.
 
 - Two different amounts left to pay on one page with nothing saying how they differ.
 - A home told it has paid all of something while a dollar of it is left.

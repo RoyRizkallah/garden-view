@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, type LineStatus, type ResidentCharges, type Statement } from '../api';
 import PageHeader from '../PageHeader';
+import BankDetails from '../facade/BankDetails';
 import { chargedFor, dueMadeOf, paidPercent } from '../facade/chargesCard';
 import { BigRow, StatusTag, type TagTone } from '../facade/ui';
 import { IconClock, IconPieChart } from '../../components/Icons';
@@ -70,8 +71,22 @@ export default function Charges() {
   const charges = data?.charges;
   const statement = data?.statement;
   const balance = data?.balance;
+  const bank = data?.bank;
+  // something to pay: what is due or asked in advance or, with no balance, whatever is left of the year
+  const toPay = balance ? balance.total > 0 || balance.advance > 0 : Boolean(statement && (!statement.recorded || statement.balance > 0));
   const showPaid = Boolean(statement?.recorded);
   const madeOf = balance && statement ? dueMadeOf(balance, statement) : null;
+
+  /** brings the account into view (it is at the end of the page on a phone) and puts the keyboard on its heading */
+  function showAccount() {
+    document.getElementById('how-to-pay')?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    document.getElementById('how-title')?.focus({ preventScroll: true });
+  }
+  const whereTo = bank && toPay && (
+    <button type="button" className="fc-btn is-gold" onClick={showAccount}>
+      Where to transfer
+    </button>
+  );
 
   return (
     <div className="rs-page fc-charges">
@@ -133,6 +148,7 @@ export default function Charges() {
                   <p className="fc-due-apart-note">Asked in advance, and not counted in the amount above.</p>
                 </>
               )}
+              {whereTo}
               {statement?.recorded && <PaidOfYear statement={statement} />}
               {charges && <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>}
             </section>
@@ -156,6 +172,7 @@ export default function Charges() {
                   </p>
                 </>
               )}
+              {whereTo}
               <p className="fc-year-share">Your share of the building: {charges.sharePerThousand} of 1,000</p>
             </section>
           )}
@@ -257,10 +274,18 @@ export default function Charges() {
           )}
 
           <div className="fc-split-more">
-            <section className="fc-card" aria-labelledby="how-title">
-              <h2 id="how-title">How to pay</h2>
+            <section className="fc-card" id="how-to-pay" aria-labelledby="how-title">
+              <h2 id="how-title" tabIndex={-1}>
+                How to pay
+              </h2>
+              {bank && (
+                <>
+                  <p>Transfer to the building’s account:</p>
+                  <BankDetails account={bank} />
+                </>
+              )}
               <p>
-                Arrange a bank transfer or hand your payment to building management;{' '}
+                {bank ? 'You can also hand your payment to building management;' : 'Arrange a bank transfer or hand your payment to building management;'}{' '}
                 {balance ? 'the amount due here is brought up to date every week.' : 'it appears here once received.'} For a question about
                 your charges, call the manager’s office.
               </p>

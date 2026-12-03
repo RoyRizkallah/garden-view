@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { dueBalance } from '../balances';
+import { buildingAccount } from '../bank';
 import { budgetSummary } from '../budget';
 import { YEAR, chargesFor, statementOn } from '../installments';
 import {
@@ -108,14 +109,15 @@ residentRouter.get('/installments', async (req, res) => {
   }
   const row = await prisma.balance.findUnique({ where: { unitId: unit.id } });
   const balance = row ? dueBalance(row) : null;
+  const bank = buildingAccount();
   const charges = chargesFor(unit.block, unit.number);
   if (!charges) {
-    res.json({ charges: null, statement: null, balance });
+    res.json({ charges: null, statement: null, balance, bank });
     return;
   }
   const payments = await prisma.payment.findMany({ where: { unitId: unit.id, line: { startsWith: `${YEAR}-` } } });
   // what is left tells what was paid; with no balance published, the recorded payments do
-  res.json({ charges, statement: statementOn(charges, row, payments), balance });
+  res.json({ charges, statement: statementOn(charges, row, payments), balance, bank });
 });
 
 residentRouter.get('/projects', async (_req, res) => {

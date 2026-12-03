@@ -29,6 +29,8 @@ backups/
 # Residence directory key for deploy. The encrypted seed is committed; this key is not.
 # what each home owes: only the sealed copy (balances.seed) is ever committed
 server/prisma/data/balances.json
+# the building's bank account: only the sealed copy (bank-account.seed) is ever committed
+server/prisma/data/bank-account.json
 server/prisma/data/residents.json
 server/prisma/data/residents.b64.txt
 server/prisma/data/residents.seed-key.txt

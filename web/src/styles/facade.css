@@ -1731,6 +1731,62 @@
   border-width: 2px;
 }
 
+/* the building's bank account: each part under its name, with a button to copy it */
+.fc-bank {
+  display: grid;
+  gap: 0;
+  margin: 8px 0 0;
+}
+
+.fc-bank > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--fc-line);
+}
+
+.fc-bank dt {
+  grid-row: 1;
+  grid-column: 1;
+  color: var(--fc-quiet);
+  font-size: 15px;
+}
+
+.fc-bank dd {
+  /* the whole width, under the name and its button: a code is not broken on a narrow phone */
+  grid-row: 2;
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--fc-ink);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.fc-bank .fc-bank-copy {
+  grid-row: 1;
+  grid-column: 2;
+  user-select: none;
+}
+
+.fc-bank .fc-btn {
+  min-width: 96px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 16px;
+}
+
+.fc-card .fc-bank-said {
+  min-height: 1.55em;
+  margin-bottom: 8px;
+  color: var(--fc-ink);
+}
+
 /* how the due payment is made, where it holds more than the year's charges */
 .fc-made-of {
   margin: 12px 0 0;

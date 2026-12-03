@@ -104,7 +104,24 @@ export type DueBalance = {
   advance: number;
 };
 /** a home's charges for the year, its statement, and what it still has to pay */
-export type ResidentCharges = { charges: HomeCharges | null; statement: Statement | null; balance: DueBalance | null };
+export type ResidentCharges = {
+  charges: HomeCharges | null;
+  statement: Statement | null;
+  balance: DueBalance | null;
+  /** where to transfer; null when the server has no account it can show */
+  bank: BankAccount | null;
+};
+/** the building's bank account, as the bank's letter gives it */
+export type BankAccount = {
+  accountHolder: string;
+  /** unspaced */
+  iban: string;
+  swift: string;
+  accountNumber: string;
+  currency: string;
+  bank: string;
+  branch: string;
+};
 /** every home's due payments, for management's table */
 export type AdminBalances = {
   /** the day the published amounts stand at; null when nothing is published */
