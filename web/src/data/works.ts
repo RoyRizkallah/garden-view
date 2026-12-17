@@ -40,9 +40,12 @@ export const WORKS: Work[] = [
     title: 'Drivers’ room refurbishment',
     place: 'Drivers’ room',
     summary:
-      'The drivers’ room was refurbished: rewired and repainted, with ceiling lights, air conditioning and lockers, and its bathrooms retiled with new toilets and shower trays.',
+      'The drivers’ room was refurbished: rewired and repainted, with ceiling lights, air conditioning and lockers, and its bathrooms retiled with new toilets and shower trays. It now has new furniture: a corner sofa and a two-seat sofa.',
     pairs: [pair('drivers-bathroom', 'Bathroom')],
     more: [
+      photo('drivers-furniture-1'),
+      photo('drivers-furniture-2'),
+      photo('drivers-furniture-3'),
       photo('drivers-bathroom-2'),
       photo('drivers-room'),
       photo('drivers-corridor'),

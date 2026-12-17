@@ -31,6 +31,18 @@
   "w": 1600,
   "h": 903
  },
+ "drivers-furniture-1": {
+  "w": 1280,
+  "h": 720
+ },
+ "drivers-furniture-2": {
+  "w": 1280,
+  "h": 720
+ },
+ "drivers-furniture-3": {
+  "w": 1600,
+  "h": 901
+ },
  "chiller-pumps-before": {
   "w": 1600,
   "h": 1200
