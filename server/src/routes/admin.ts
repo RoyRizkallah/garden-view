@@ -4,6 +4,7 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
+import { readActivity } from '../activity';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
 import { dateError, isStale, publicationError, publicationSchema } from '../balances';
 import { YEAR, chargesFor, statementFor, statementOn } from '../installments';
@@ -250,6 +251,18 @@ adminRouter.patch('/requests/:id', async (req, res) => {
     data: { status: parsed.data.status },
   });
   res.json({ request });
+});
+
+// ---------- Activity: where residents spend their time ----------
+const activityPeriods = ['7', '30', '365'];
+
+adminRouter.get('/activity', async (req, res) => {
+  const days = String(req.query.days ?? '30');
+  if (!activityPeriods.includes(days)) {
+    res.status(400).json({ error: 'Choose 7 days, 30 days or 12 months' });
+    return;
+  }
+  res.json(await readActivity(Number(days), new Date()));
 });
 
 // ---------- Residents directory ----------

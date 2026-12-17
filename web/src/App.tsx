@@ -49,6 +49,7 @@ const AdminInquiries = lazy(() => import('./portal/admin/Inquiries'));
 const AdminMeetings = lazy(() => import('./portal/admin/Meetings'));
 const AdminListings = lazy(() => import('./portal/admin/Listings'));
 const AdminPhotos = lazy(() => import('./portal/admin/Photos'));
+const AdminActivity = lazy(() => import('./portal/admin/Activity'));
 const AdminProfile = lazy(() => import('./portal/admin/Profile'));
 
 const fallback = <div style={{ minHeight: '100vh', background: 'var(--green-dark)' }} />;
@@ -107,6 +108,7 @@ function App() {
           <Route path="votes" element={SHOW_VOTING ? deferred(AdminVotes) : <Navigate to="/admin" replace />} />
           <Route path="requests" element={deferred(AdminRequests)} />
           <Route path="residents" element={deferred(AdminResidents)} />
+          <Route path="activity" element={deferred(AdminActivity)} />
           <Route path="listings" element={deferred(AdminListings)} />
           <Route path="photos" element={deferred(AdminPhotos)} />
           <Route path="documents" element={deferred(AdminDocuments)} />

@@ -172,6 +172,23 @@ model Account {
   bookings        AmenityBooking[]
   listingRequests ListingRequest[]
   serviceRequests ServiceRequest[]
+  pageTimes       PageTime[]
+}
+
+/// how long a resident had a portal page open, added up per day; kept for 12 months
+model PageTime {
+  accountId String
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  /// the day in Beirut, "2026-12-17"
+  day       String
+  /// the page, as activity.ts names it: "charges", "works"
+  page      String
+  seconds   Int
+  /// the last time anything was added
+  lastAt    DateTime
+
+  @@id([accountId, day, page])
+  @@index([day])
 }
 
 /// A payment a home made towards its charges for the year (an installment or the additional fuel),

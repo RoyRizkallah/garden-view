@@ -13,6 +13,7 @@ import {
   IconUser,
   IconMail,
   IconCalendar,
+  IconClock,
   IconTag,
   IconImage,
   IconLogout,
@@ -61,6 +62,7 @@ const GROUPS: { label: string; links: LinkItem[] }[] = [
     label: 'People',
     links: [
       { to: '/admin/residents', label: 'Residents', shortLabel: 'Residents', icon: IconUsers, primary: true },
+      { to: '/admin/activity', label: 'Activity', shortLabel: 'Activity', icon: IconClock },
       { to: '/admin/listings', label: 'Listings', shortLabel: 'Listings', icon: IconTag, primary: true },
     ],
   },

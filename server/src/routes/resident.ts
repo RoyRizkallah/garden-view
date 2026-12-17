@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
+import { recordActivity, reportSchema } from '../activity';
 import { dueBalance } from '../balances';
 import { buildingAccount } from '../bank';
 import { budgetSummary } from '../budget';
@@ -29,6 +30,18 @@ residentRouter.use(async (req, res, next) => {
     return;
   }
   next();
+});
+
+// ---------- Activity ----------
+// the portal says how long each page was on screen since its last report
+residentRouter.post('/activity', async (req, res) => {
+  const parsed = reportSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Not a valid report' });
+    return;
+  }
+  await recordActivity(req.user!.accountId, parsed.data.pages, new Date());
+  res.status(204).end();
 });
 
 async function getUnitId(accountId: string) {

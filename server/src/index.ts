@@ -10,6 +10,7 @@ import { adminRouter } from './routes/admin';
 import { publicRouter } from './routes/public';
 import { UPLOADS_DIR } from './listingPhotos';
 import { requireAuth, requireRole } from './auth/middleware';
+import { keepTwelveMonths } from './activity';
 
 const app = express();
 // behind the Caddy reverse proxy in production: trust its X-Forwarded-* headers
@@ -102,4 +103,5 @@ app.use((_req, res) => {
 const PORT = process.env.PORT ?? 4000;
 app.listen(PORT, () => {
   console.log(`Garden View API listening on http://localhost:${PORT}`);
+  keepTwelveMonths();
 });

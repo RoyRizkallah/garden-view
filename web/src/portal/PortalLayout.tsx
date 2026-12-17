@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import ChoosePassword from './ChoosePassword';
 import { initials } from './names';
+import { useActivity } from './useActivity';
 import { BAR, DOCK, currentSection, type SectionId } from './facade/nav';
 import { useSky } from './facade/useSky';
 import {
@@ -34,6 +35,7 @@ export default function PortalLayout() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { phase } = useSky();
+  useActivity(pathname, account?.mustChangePassword === false);
 
   // a new page starts at the top, like the public site
   useEffect(() => {
