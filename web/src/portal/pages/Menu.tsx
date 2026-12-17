@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../AuthContext';
 import PageHeader from '../PageHeader';
+import { SHOW_VOTING } from '../features';
 import { BigRow, type RowTone } from '../facade/ui';
 import {
   IconBallot,
@@ -38,7 +39,9 @@ const GROUPS: { heading: string; rows: Row[] }[] = [
       { to: '/portal/charges', title: 'Charges', note: 'What you owe this year and what you have paid', icon: IconWallet, tone: 'gold' },
       { to: '/portal/budget', title: 'Budget', note: 'Where the building’s money goes', icon: IconPieChart, tone: 'green' },
       { to: '/portal/projects', title: 'Works', note: 'What has been done, before and after', icon: IconHammer, tone: 'clay' },
-      { to: '/portal/voting', title: 'Voting', note: 'Decisions the owners are asked to make', icon: IconBallot, tone: 'sky' },
+      ...(SHOW_VOTING
+        ? [{ to: '/portal/voting', title: 'Voting', note: 'Decisions the owners are asked to make', icon: IconBallot, tone: 'sky' } as const]
+        : []),
       { to: '/portal/meetings', title: 'Meetings', note: 'Dates, agendas and minutes', icon: IconCalendar, tone: 'gold' },
       { to: '/portal/people', title: 'Who looks after the building', note: 'The team, what they do and their numbers', icon: IconUsers, tone: 'green' },
       { to: '/portal/people/schedule', title: 'Who is on duty', note: 'Who is working now, and until when', icon: IconClock, tone: 'sky' },

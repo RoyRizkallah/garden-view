@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { api, type DueBalance, type HomeCharges, type Overview as OverviewData, type ResidentCharges, type ResidentMeeting, type Statement } from '../api';
 import { useAuth } from '../AuthContext';
 import { greetingName } from '../names';
+import { SHOW_VOTING } from '../features';
 import { dayMonth, closesIn } from '../format';
 import { matchResidence } from '../../data/useUnitPlan';
 import { chargesCard } from '../facade/chargesCard';
@@ -83,7 +84,7 @@ export default function Overview() {
   const working = onDutyCount(now);
 
   const forYou: ForYou[] = [];
-  if (data) {
+  if (data && SHOW_VOTING) {
     for (const vote of data.awaitingVotes) {
       forYou.push({
         key: `vote-${vote.id}`,

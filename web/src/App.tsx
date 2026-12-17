@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
-import { Routes, Route } from 'react-router-dom';
+import { Navigate, Routes, Route } from 'react-router-dom';
 import Layout from './components/Layout';
 import Home from './pages/Home';
 import Residences from './pages/Residences';
@@ -8,6 +8,7 @@ import Gallery from './pages/Gallery';
 import Location from './pages/Location';
 import About from './pages/About';
 import ProtectedRoute from './portal/ProtectedRoute';
+import { SHOW_VOTING } from './portal/features';
 
 // Loaded on demand so three.js never weighs down the rest of the site.
 const Explorer = lazy(() => import('./pages/Explorer'));
@@ -85,7 +86,7 @@ function App() {
           <Route path="budget" element={deferred(PortalBudget)} />
           <Route path="services" element={deferred(PortalServices)} />
           <Route path="projects" element={deferred(PortalProjects)} />
-          <Route path="voting" element={deferred(PortalVoting)} />
+          <Route path="voting" element={SHOW_VOTING ? deferred(PortalVoting) : <Navigate to="/portal" replace />} />
           <Route path="requests" element={deferred(PortalRequests)} />
           <Route path="meetings" element={deferred(PortalMeetings)} />
           <Route path="people" element={deferred(PortalPeople)} />
@@ -103,7 +104,7 @@ function App() {
           <Route index element={deferred(AdminOverview)} />
           <Route path="charges" element={deferred(AdminCharges)} />
           <Route path="projects" element={deferred(AdminProjects)} />
-          <Route path="votes" element={deferred(AdminVotes)} />
+          <Route path="votes" element={SHOW_VOTING ? deferred(AdminVotes) : <Navigate to="/admin" replace />} />
           <Route path="requests" element={deferred(AdminRequests)} />
           <Route path="residents" element={deferred(AdminResidents)} />
           <Route path="listings" element={deferred(AdminListings)} />

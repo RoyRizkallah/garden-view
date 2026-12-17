@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { api, type AdminOverview } from '../api';
 import { useAuth } from '../AuthContext';
 import { greetingName } from '../names';
+import { SHOW_VOTING } from '../features';
 import { IconUsers, IconChart, IconBallot, IconClipboard, IconMail, IconTag, IconWallet, IconArrowRight, IconCheck, IconDocument } from '../../components/Icons';
 import Photo from '../../components/Photo';
 
@@ -101,7 +102,9 @@ export default function AdminOverviewPage() {
               <IconChart size={18} />
               <span>Active projects</span>
               <strong>{data.activeProjects}</strong>
-              <span className="ad-kpi-sub">{data.openVotes} open {data.openVotes === 1 ? 'proposal' : 'proposals'}</span>
+              {SHOW_VOTING && (
+                <span className="ad-kpi-sub">{data.openVotes} open {data.openVotes === 1 ? 'proposal' : 'proposals'}</span>
+              )}
             </Link>
           </div>
 
@@ -160,30 +163,34 @@ export default function AdminOverviewPage() {
               ))}
             </Queue>
 
-            <Queue title="Open proposals" count={data.openVotes} to="/admin/votes" empty="No proposals open for voting.">
-              {data.closingVotes.map((v) => (
-                <li key={v.id}>
-                  <Link to="/admin/votes">
-                    <IconBallot size={16} />
-                    <span>
-                      <strong>{v.title}</strong>
+            {SHOW_VOTING && (
+              <Queue title="Open proposals" count={data.openVotes} to="/admin/votes" empty="No proposals open for voting.">
+                {data.closingVotes.map((v) => (
+                  <li key={v.id}>
+                    <Link to="/admin/votes">
+                      <IconBallot size={16} />
                       <span>
-                        {v.responses} of {data.units} homes voted · closes {new Date(v.closesAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        <strong>{v.title}</strong>
+                        <span>
+                          {v.responses} of {data.units} homes voted · closes {new Date(v.closesAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </Queue>
+                    </Link>
+                  </li>
+                ))}
+              </Queue>
+            )}
           </div>
 
           <nav className="ad-shortcuts" aria-label="Shortcuts">
             <Link to="/admin/charges">
               <IconWallet size={16} /> Issue charges
             </Link>
-            <Link to="/admin/votes">
-              <IconBallot size={16} /> New proposal
-            </Link>
+            {SHOW_VOTING && (
+              <Link to="/admin/votes">
+                <IconBallot size={16} /> New proposal
+              </Link>
+            )}
             <Link to="/admin/documents">
               <IconDocument size={16} /> Publish a document
             </Link>

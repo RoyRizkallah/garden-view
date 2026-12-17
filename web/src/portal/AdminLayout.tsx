@@ -19,6 +19,7 @@ import {
   IconDocument,
   IconMenu,
 } from '../components/Icons';
+import { SHOW_VOTING } from './features';
 import { initials } from './names';
 import '../styles/admin.css';
 import '../styles/admin-site.css';
@@ -50,7 +51,7 @@ const GROUPS: { label: string; links: LinkItem[] }[] = [
     links: [
       { to: '/admin/charges', label: 'Charges', shortLabel: 'Charges', icon: IconWallet },
       { to: '/admin/projects', label: 'Projects', shortLabel: 'Projects', icon: IconChart },
-      { to: '/admin/votes', label: 'Votes', shortLabel: 'Votes', icon: IconBallot },
+      ...(SHOW_VOTING ? [{ to: '/admin/votes', label: 'Votes', shortLabel: 'Votes', icon: IconBallot }] : []),
       { to: '/admin/meetings', label: 'Meetings', shortLabel: 'Meetings', icon: IconCalendar },
       { to: '/admin/documents', label: 'Documents', shortLabel: 'Documents', icon: IconDocument },
       { to: '/admin/photos', label: 'Photos', shortLabel: 'Photos', icon: IconImage },
