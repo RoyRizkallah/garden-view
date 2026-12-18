@@ -240,7 +240,15 @@ export type ResidentMeeting = {
 };
 export type AdminMeeting = ResidentMeeting & { notes: string | null };
 
-export type GvDocument = { id: string; title: string; category: string; fileUrl: string; createdAt: string };
+export type GvDocument = {
+  id: string;
+  title: string;
+  category: string;
+  fileUrl: string;
+  /** the date written on it, "YYYY-MM-DD"; null when it has none */
+  datedOn: string | null;
+  createdAt: string;
+};
 
 export type AmenitySpace = { id: string; name: string };
 export type AmenityBooking = {

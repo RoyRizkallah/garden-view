@@ -11,6 +11,8 @@ type BigRowProps = {
   icon: Icon;
   tone: RowTone;
   title: string;
+  /** a day, quieter, beside the title */
+  date?: string;
   /** one line under the title */
   note?: ReactNode;
   /** a word beside the arrow saying what pressing does, where the title alone does not ("Open") */
@@ -21,14 +23,16 @@ type BigRowProps = {
  * One thing a resident can do, as a row the whole width of the page: a picture in a tinted
  * circle, what it is in large words, one line saying more, and an arrow. All of it is the link.
  */
-export function BigRow({ icon: RowIcon, tone, title, note, go, to, href, external }: BigRowProps) {
+export function BigRow({ icon: RowIcon, tone, title, date, note, go, to, href, external }: BigRowProps) {
   const inside = (
     <>
       <span className={`fc-row-icon is-${tone}`} aria-hidden="true">
         <RowIcon size={26} />
       </span>
       <span className="fc-row-text">
-        <span className="fc-row-title">{title}</span>
+        <span className="fc-row-title">
+          {title} {date && <span className="fc-row-date">{date}</span>}
+        </span>
         {note && <span className="fc-row-note">{note}</span>}
       </span>
       <span className="fc-row-go">

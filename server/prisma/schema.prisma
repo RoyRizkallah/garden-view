@@ -321,6 +321,8 @@ model Document {
   title     String
   category  String
   fileUrl   String
+  /// the date written on the document, "YYYY-MM-DD"; null when none was found or given
+  datedOn   String?
   createdAt DateTime @default(now())
 }
 

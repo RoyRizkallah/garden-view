@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api, mediaUrl, type GvDocument } from '../api';
-import { shortDate } from '../format';
+import { byDate, dateNote } from '../documentDates';
 import PageHeader from '../PageHeader';
 import { BigRow, MainCard, type RowTone } from '../facade/ui';
 import { IconDocument, IconMail, IconSparkle, IconPieChart } from '../../components/Icons';
@@ -13,17 +13,10 @@ const CATEGORY: Record<string, { icon: typeof IconDocument; tone: RowTone }> = {
 };
 const OTHER = { icon: IconDocument, tone: 'stone' as RowTone };
 
-/** what kind of file a document is, in a word, from its address */
-function fileKind(url: string) {
-  if (/\.pdf$/i.test(url)) return 'PDF';
-  if (/\.(jpe?g|png|webp|avif)$/i.test(url)) return 'picture';
-  return 'file';
-}
-
 /**
  * Letters and budget: what building management has published, under plain headings (the
- * quarterly letters, then updates, then the budget), newest first; each a row that opens the
- * file. The latest quarterly letter is also given at the top.
+ * quarterly letters, then updates, then the budget), newest first; each a row with the date
+ * written on it, that opens the file. The latest quarterly letter is also given at the top.
  */
 export default function Documents() {
   const [documents, setDocuments] = useState<GvDocument[] | null>(null);
@@ -44,7 +37,7 @@ export default function Documents() {
       list.push(document);
       map.set(document.category, list);
     }
-    for (const list of map.values()) list.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    for (const list of map.values()) list.sort(byDate);
     return Array.from(map.entries()).sort(([a], [b]) => categoryRank(a) - categoryRank(b));
   }, [documents]);
 
@@ -74,7 +67,7 @@ export default function Documents() {
           <MainCard
             label="Latest quarterly letter"
             figure={<span className="fc-maincard-words">{latestLetter.title}</span>}
-            note={`Published on ${shortDate(latestLetter.createdAt)}.`}
+            note={`${dateNote(latestLetter)}.`}
             action={{ href: mediaUrl(latestLetter.fileUrl), label: 'Open the letter' }}
           />
         )}
@@ -95,7 +88,8 @@ export default function Documents() {
                         icon={look.icon}
                         tone={look.tone}
                         title={document.title}
-                        note={`Added on ${shortDate(document.createdAt)}, ${fileKind(document.fileUrl)}`}
+                        date={document.datedOn ? dateNote(document) : undefined}
+                        note={document.datedOn ? undefined : dateNote(document)}
                         go="Open"
                       />
                     ) : (
@@ -105,7 +99,7 @@ export default function Documents() {
                         </span>
                         <span className="fc-row-text">
                           <span className="fc-row-title">{document.title}</span>
-                          <span className="fc-row-note">Added on {shortDate(document.createdAt)}. The file is not available yet.</span>
+                          <span className="fc-row-note">{dateNote(document)}. The file is not available yet.</span>
                         </span>
                       </div>
                     ),

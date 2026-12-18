@@ -875,6 +875,21 @@
   line-height: 1.25;
 }
 
+/* a letter's own date, beside its name, or under it where there is no room */
+.fc-row-title:has(.fc-row-date) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+}
+
+.fc-row-date {
+  color: var(--fc-quiet);
+  font-size: 15px;
+  font-weight: 450;
+  white-space: nowrap;
+}
+
 .fc-row-note {
   color: var(--fc-quiet);
   font-size: 15px;

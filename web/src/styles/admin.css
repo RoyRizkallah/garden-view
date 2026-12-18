@@ -510,6 +510,45 @@ li.is-open .ad-chevron {
 .ad-doc-list a:hover strong {
   color: var(--green);
 }
+/* the date on a letter, and the form that corrects it */
+.ad-doc-redate,
+.ad-doc-date button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--green);
+}
+.ad-doc-date {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ad-doc-date input {
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid var(--cream-dark);
+  border-radius: 8px;
+  font-size: 16px;
+}
+@media (max-width: 640px) {
+  .ad-doc-list li {
+    flex-wrap: wrap;
+    column-gap: 10px;
+  }
+  .ad-doc-list a {
+    flex-basis: calc(100% - 40px);
+  }
+  .ad-doc-redate {
+    margin-left: 20px;
+  }
+  .ad-doc-date {
+    flex-wrap: wrap;
+    flex-basis: 100%;
+    padding-left: 28px;
+  }
+}
 
 /* phone: four tabs + More */
 .ad-more-btn {

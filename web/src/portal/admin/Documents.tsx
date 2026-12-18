@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, ApiError, mediaUrl, type GvDocument } from '../api';
 import EmptyState from '../EmptyState';
+import { byDate, dateNote } from '../documentDates';
 import { IconDocument } from '../../components/Icons';
 import { DOCUMENT_CATEGORIES, categoryRank } from '../../data/documentCategories';
 
 // Building documents for residents: the quarterly letters, updates and budget. A PDF (or an image, such as
-// a scanned letter) is uploaded here and appears at once on the residents' Documents page and on
-// their home screen.
+// a scanned letter) is uploaded here and appears at once on the residents' Documents page, under
+// the date written on it: read from a PDF by the server, or given here.
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
@@ -23,6 +24,7 @@ export default function AdminDocuments() {
   const [error, setError] = useState<string | null>(null);
   const [file, setFile] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [dating, setDating] = useState<string | null>(null);
 
   function load() {
     api
@@ -41,7 +43,7 @@ export default function AdminDocuments() {
     setSubmitting(true);
     setError(null);
     try {
-      await api.post('/admin/documents', { title: form.get('title'), category: form.get('category'), dataUrl: await readAsDataUrl(file) });
+      await api.post('/admin/documents', { title: form.get('title'), category: form.get('category'), dataUrl: await readAsDataUrl(file), datedOn: form.get('datedOn') || undefined });
       formEl.reset();
       setFile(null);
       load();
@@ -49,6 +51,18 @@ export default function AdminDocuments() {
       setError(err instanceof ApiError ? err.message : 'Could not publish the document.');
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function saveDate(e: FormEvent<HTMLFormElement>, d: GvDocument) {
+    e.preventDefault();
+    setError(null);
+    try {
+      await api.patch(`/admin/documents/${d.id}`, { datedOn: new FormData(e.currentTarget).get('datedOn') });
+      setDating(null);
+      load();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Could not save the date.');
     }
   }
 
@@ -61,6 +75,7 @@ export default function AdminDocuments() {
   const grouped = useMemo(() => {
     const map = new Map<string, GvDocument[]>();
     for (const d of documents ?? []) map.set(d.category, [...(map.get(d.category) ?? []), d]);
+    for (const list of map.values()) list.sort(byDate);
     return Array.from(map.entries()).sort(([a], [b]) => categoryRank(a) - categoryRank(b));
   }, [documents]);
 
@@ -91,6 +106,11 @@ export default function AdminDocuments() {
             <input id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => setFile(e.target.files?.[0] ?? null)} required />
             <small className="ad-hint">PDF, JPEG, PNG or WebP, up to 20 MB.</small>
           </div>
+          <div className="form-field">
+            <label htmlFor="datedOn">Date on the letter (optional)</label>
+            <input id="datedOn" name="datedOn" type="date" />
+            <small className="ad-hint">Leave it empty and the date is read from the PDF.</small>
+          </div>
           {error && <div className="note-card">{error}</div>}
           <button type="submit" className="btn btn-primary" disabled={submitting}>
             {submitting ? 'Publishing…' : 'Publish to residents'}
@@ -115,8 +135,21 @@ export default function AdminDocuments() {
                 <IconDocument size={18} />
                 <a href={mediaUrl(d.fileUrl)} target="_blank" rel="noreferrer">
                   <strong>{d.title}</strong>
-                  <span>Published {new Date(d.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</span>
+                  <span>{d.datedOn ? dateNote(d) : `${dateNote(d)}. No date found in the file.`}</span>
                 </a>
+                {dating === d.id ? (
+                  <form className="ad-doc-date" onSubmit={(e) => saveDate(e, d)}>
+                    <input name="datedOn" type="date" required defaultValue={d.datedOn ?? ''} aria-label={`Date on ${d.title}`} autoFocus />
+                    <button type="submit">Save</button>
+                    <button type="button" onClick={() => setDating(null)}>
+                      Cancel
+                    </button>
+                  </form>
+                ) : (
+                  <button type="button" className="ad-doc-redate" onClick={() => setDating(d.id)} aria-label={`${d.datedOn ? 'Change' : 'Set'} the date of ${d.title}`}>
+                    {d.datedOn ? 'Change date' : 'Set date'}
+                  </button>
+                )}
                 <button type="button" className="admin-delete-link" onClick={() => remove(d)}>
                   Remove
                 </button>

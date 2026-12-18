@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { prisma } from '../db';
 import { requireAuth, requireRole } from '../auth/middleware';
 import { readActivity } from '../activity';
+import { datePublished } from '../letterDate';
 import { AdminFileError, removeAdminFile, saveAdminFile } from '../adminFiles';
 import { dateError, isStale, publicationError, publicationSchema } from '../balances';
 import { YEAR, chargesFor, statementFor, statementOn } from '../installments';
@@ -536,6 +537,8 @@ const documentSchema = z.object({
   title: z.string().trim().min(1).max(140),
   category: z.string().trim().min(1).max(40),
   dataUrl: z.string().max(28 * 1024 * 1024),
+  /** the date written on it; when left out it is read from the PDF */
+  datedOn: z.iso.date().optional(),
 });
 
 adminRouter.post('/documents', async (req, res) => {
@@ -551,8 +554,25 @@ adminRouter.post('/documents', async (req, res) => {
     res.status(400).json({ error: err instanceof AdminFileError ? err.message : 'Could not save the file.' });
     return;
   }
-  const document = await prisma.document.create({ data: { title: parsed.data.title, category: parsed.data.category, fileUrl } });
+  const { title, category } = parsed.data;
+  const datedOn = parsed.data.datedOn ?? (await datePublished(fileUrl, new Date()));
+  const document = await prisma.document.create({ data: { title, category, fileUrl, datedOn } });
   res.status(201).json({ document });
+});
+
+// the date written on a document, when it could not be read or was read wrongly
+adminRouter.patch('/documents/:id', async (req, res) => {
+  const parsed = z.object({ datedOn: z.iso.date() }).safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: 'Choose the date written on the letter.' });
+    return;
+  }
+  const { count } = await prisma.document.updateMany({ where: { id: req.params.id }, data: { datedOn: parsed.data.datedOn } });
+  if (count === 0) {
+    res.status(404).json({ error: 'Document not found' });
+    return;
+  }
+  res.json({ document: await prisma.document.findUnique({ where: { id: req.params.id } }) });
 });
 
 adminRouter.delete('/documents/:id', async (req, res) => {

@@ -11,6 +11,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { prisma } from './db';
+import { datePublished } from './letterDate';
 import { UPLOADS_DIR } from './listingPhotos';
 import { openSealed } from './sealed';
 
@@ -81,8 +82,20 @@ export async function seedDocuments() {
   }
 }
 
+/** Gives every document that has no date yet the one written on it; management's own dates are left alone. */
+export async function dateDocuments() {
+  const undated = await prisma.document.findMany({ where: { datedOn: null } });
+  for (const { id, title, fileUrl, createdAt } of undated) {
+    const datedOn = await datePublished(fileUrl, createdAt);
+    if (!datedOn) continue;
+    await prisma.document.update({ where: { id }, data: { datedOn } });
+    console.log(`[documents] "${title}" is dated ${datedOn}.`);
+  }
+}
+
 if (require.main === module) {
   seedDocuments()
+    .then(dateDocuments)
     .catch((err) => {
       // a document problem must never keep the site from starting
       console.error('[documents]', err instanceof Error ? err.message : err);
