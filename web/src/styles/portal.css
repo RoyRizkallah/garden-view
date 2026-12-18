@@ -124,6 +124,8 @@
   bottom: 16px;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
+  min-height: 44px;
   color: var(--white);
 }
 .portal-sidebar-brand strong {
@@ -1799,6 +1801,10 @@
     box-shadow: 0 8px 20px -12px rgba(10, 10, 8, 0.4);
   }
   .portal-mobile-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-block: -5px; /* easy to press without a taller bar */
     font-family: var(--font-serif);
     font-size: 17px;
     color: var(--white);

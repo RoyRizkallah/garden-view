@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentType } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import Photo from '../components/Photo';
 import {
@@ -97,10 +97,10 @@ export default function AdminLayout() {
           {/* the sidebar is a fixed 264 px column */}
           <Photo src="/images/shoot/block-a-6.jpg" alt="" sizes="264px" eager />
           <div className="portal-sidebar-photo-scrim" />
-          <div className="portal-sidebar-brand">
+          <Link to="/" className="portal-sidebar-brand" aria-label="Garden View, the main website">
             <strong>Garden View</strong>
             <span>Admin</span>
-          </div>
+          </Link>
         </div>
 
         <nav className="portal-nav portal-nav-grouped" aria-label="Administration">
@@ -137,7 +137,9 @@ export default function AdminLayout() {
       </aside>
 
       <header className="portal-mobile-bar">
-        <span className="portal-mobile-brand">Garden View Admin</span>
+        <Link to="/" className="portal-mobile-brand" aria-label="Garden View, the main website">
+          Garden View Admin
+        </Link>
         <button className="portal-mobile-account" aria-label="Sign out" onClick={handleLogout}>
           <IconLogout size={17} />
         </button>

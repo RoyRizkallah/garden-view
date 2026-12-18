@@ -66,7 +66,7 @@ export default function PortalLayout() {
               Back
             </button>
           )}
-          <Link to="/portal" className="fc-brand" aria-label="Garden View, home">
+          <Link to="/" className="fc-brand" aria-label="Garden View, the main website">
             <img src="/images/logo-icon-128.png" alt="" width={38} height={31} decoding="async" />
             <span className="fc-brand-name">Garden View</span>
           </Link>
