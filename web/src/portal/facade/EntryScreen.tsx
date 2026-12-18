@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import Facade from './Facade';
 import Sky from './Sky';
 import { useSky } from './useSky';
@@ -19,10 +20,10 @@ export default function EntryScreen({ title, lede, children }: EntryScreenProps)
   return (
     <div className={`fc fc-entry is-${phase}`}>
       <Sky phase={phase} className="fc-entry-sky">
-        <div className="fc-entry-brand">
+        <Link to="/" className="fc-entry-brand" aria-label="Garden View, the main website">
           <img src="/images/logo-icon-128.png" alt="" width={38} height={31} />
           <span className="fc-brand-name">Garden View</span>
-        </div>
+        </Link>
         <div className="fc-entry-picture">
           <Facade phase={phase} arrive={dark} />
         </div>
